@@ -1,0 +1,687 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  MapPin,
+  Search,
+  ShoppingBag,
+  Sparkles,
+  User,
+  Utensils,
+  X,
+} from "lucide-react";
+import { ApiError, publicApi } from "@/services/api";
+import {
+  CartItem,
+  Category,
+  DiningTable,
+  Order,
+  PaymentMethod,
+  Product,
+} from "@/types/orderflow";
+import { formatBRL, formatTime } from "@/lib/format";
+import { ProductImage } from "@/components/ProductImage";
+import { ProductModal } from "@/components/ProductModal";
+import { CartPanel, calculateCartItemTotal } from "@/components/CartPanel";
+import { OrderReviewModal } from "@/components/OrderReviewModal";
+import { AreaBadge, PAYMENT_METHOD_LABELS } from "@/components/StatusBadge";
+
+type CustomerStep = "identify" | "menu" | "confirmed";
+
+export default function CustomerPage() {
+  const [step, setStep] = useState<CustomerStep>("identify");
+  const [tables, setTables] = useState<DiningTable[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Identification
+  const [selectedTableId, setSelectedTableId] = useState<number | null>(null);
+  const [customerName, setCustomerName] = useState("");
+  const [identifyError, setIdentifyError] = useState<string | null>(null);
+
+  // Menu & Cart
+  const [activeCategoryId, setActiveCategoryId] = useState<string>("all");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [activeProduct, setActiveProduct] = useState<Product | null>(null);
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [orderNotes, setOrderNotes] = useState("");
+  const [mobileCartOpen, setMobileCartOpen] = useState(false);
+
+  // Checkout
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+
+  const loadInitialData = async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const [tablesData, menuData] = await Promise.all([
+        publicApi.getTables(),
+        publicApi.getMenu(),
+      ]);
+      setTables(tablesData);
+      setCategories(menuData.categories);
+      setProducts(menuData.products);
+    } catch (err) {
+      setLoadError(
+        err instanceof ApiError
+          ? err.message
+          : "Não foi possível carregar o cardápio. Verifique se o servidor está ativo."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([publicApi.getTables(), publicApi.getMenu()])
+      .then(([tablesData, menuData]) => {
+        if (!active) return;
+        setTables(tablesData);
+        setCategories(menuData.categories);
+        setProducts(menuData.products);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setLoadError(
+          err instanceof ApiError
+            ? err.message
+            : "Não foi possível carregar o cardápio. Verifique se o servidor está ativo."
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const selectedTable = useMemo(
+    () => tables.find((t) => t.id === selectedTableId) ?? null,
+    [tables, selectedTableId]
+  );
+
+  const internalTables = useMemo(
+    () => tables.filter((t) => t.area === "Interna"),
+    [tables]
+  );
+  const externalTables = useMemo(
+    () => tables.filter((t) => t.area === "Externa"),
+    [tables]
+  );
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((p) => {
+      if (activeCategoryId !== "all" && p.categoryId !== activeCategoryId) {
+        return false;
+      }
+      if (searchTerm.trim()) {
+        const term = searchTerm.trim().toLowerCase();
+        return (
+          p.name.toLowerCase().includes(term) ||
+          (p.description?.toLowerCase().includes(term) ?? false)
+        );
+      }
+      return true;
+    });
+  }, [products, activeCategoryId, searchTerm]);
+
+  const cartTotal = useMemo(
+    () => cartItems.reduce((sum, item) => sum + calculateCartItemTotal(item), 0),
+    [cartItems]
+  );
+  const cartCount = useMemo(
+    () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
+    [cartItems]
+  );
+
+  const handleStartOrder = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedTableId) {
+      setIdentifyError("Selecione a sua mesa para continuar.");
+      return;
+    }
+    if (!customerName.trim()) {
+      setIdentifyError("Informe o seu nome para identificar o pedido.");
+      return;
+    }
+    setIdentifyError(null);
+    setStep("menu");
+  };
+
+  const handleAddToCart = (item: CartItem) => {
+    setCartItems((prev) => [...prev, item]);
+    setActiveProduct(null);
+  };
+
+  const handleUpdateCartQuantity = (cartItemId: string, delta: number) => {
+    setCartItems((prev) =>
+      prev
+        .map((item) =>
+          item.cartItemId === cartItemId
+            ? { ...item, quantity: item.quantity + delta }
+            : item
+        )
+        .filter((item) => item.quantity > 0)
+    );
+  };
+
+  const handleRemoveCartItem = (cartItemId: string) => {
+    setCartItems((prev) => prev.filter((item) => item.cartItemId !== cartItemId));
+  };
+
+  const handleConfirmOrder = async (paymentMethod: PaymentMethod) => {
+    if (!selectedTable) return;
+    setSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const order = await publicApi.createOrder({
+        tableId: selectedTable.id,
+        customerName: customerName.trim(),
+        notes: orderNotes.trim() || null,
+        paymentMethod,
+        items: cartItems.map((item) => ({
+          productId: item.product.id,
+          quantity: item.quantity,
+          notes: item.notes || null,
+          customizationOptionIds: item.selectedOptions.map((s) => s.option.id),
+        })),
+      });
+
+      setConfirmedOrder(order);
+      setCartItems([]);
+      setOrderNotes("");
+      setReviewOpen(false);
+      setMobileCartOpen(false);
+      setStep("confirmed");
+    } catch (err) {
+      setSubmitError(
+        err instanceof ApiError ? err.message : "Erro ao enviar pedido."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleNewOrder = (keepIdentification: boolean) => {
+    setConfirmedOrder(null);
+    setActiveCategoryId("all");
+    setSearchTerm("");
+    if (keepIdentification && selectedTable && customerName.trim()) {
+      setStep("menu");
+    } else {
+      setSelectedTableId(null);
+      setCustomerName("");
+      setStep("identify");
+    }
+  };
+
+  if (loading) {
+    return (
+      <main className="min-h-screen flex items-center justify-center p-6">
+        <div className="text-center space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-purple-700 text-white flex items-center justify-center mx-auto animate-pulse">
+            <Utensils className="w-6 h-6" />
+          </div>
+          <p className="font-semibold text-stone-600">Carregando cardápio...</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <main className="min-h-screen flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white rounded-3xl border border-rose-200 p-6 text-center space-y-4">
+          <p className="font-bold text-rose-800">{loadError}</p>
+          <div className="flex justify-center gap-3">
+            <Link
+              href="/"
+              className="px-4 py-2.5 rounded-xl border border-stone-300 font-semibold text-sm"
+            >
+              Voltar
+            </Link>
+            <button
+              type="button"
+              onClick={loadInitialData}
+              className="px-5 py-2.5 rounded-xl bg-purple-700 text-white font-bold text-sm"
+            >
+              Tentar novamente
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (step === "identify") {
+    return (
+      <main className="min-h-screen bg-[#FAF7F2] p-4 sm:p-8 flex flex-col">
+        <div className="max-w-3xl w-full mx-auto space-y-6">
+          <div className="flex items-center justify-between">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-stone-600 hover:text-stone-900 bg-white px-4 py-2 rounded-full border border-stone-200"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Início
+            </Link>
+            <span className="text-sm font-bold text-purple-800">OrderFlow • Cliente</span>
+          </div>
+
+          <form
+            onSubmit={handleStartOrder}
+            className="bg-white rounded-3xl border border-stone-200 shadow-sm p-6 sm:p-8 space-y-7"
+          >
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900">
+                Antes de começar, identifique sua mesa
+              </h1>
+              <p className="text-sm text-stone-600 mt-1">
+                Selecione onde você está sentado e informe seu nome para enviarmos seu pedido corretamente.
+              </p>
+            </div>
+
+            <div className="space-y-5">
+              <div className="space-y-2.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-purple-800 flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4" />
+                  Área Interna (Mesas 01 a 04)
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {internalTables.map((table) => {
+                    const selected = selectedTableId === table.id;
+                    return (
+                      <button
+                        key={table.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedTableId(table.id);
+                          setIdentifyError(null);
+                        }}
+                        className={`h-24 rounded-2xl border-2 p-3 flex flex-col items-center justify-center gap-1 transition ${
+                          selected
+                            ? "border-purple-700 bg-purple-50 text-purple-950 shadow-sm"
+                            : "border-stone-200 hover:border-purple-300 bg-white text-stone-800"
+                        }`}
+                      >
+                        <span className="text-xl font-extrabold">{table.name}</span>
+                        <span className="text-xs font-medium text-stone-500">Interna</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-teal-800 flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4" />
+                  Área Externa (Mesas 05 e 06)
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {externalTables.map((table) => {
+                    const selected = selectedTableId === table.id;
+                    return (
+                      <button
+                        key={table.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedTableId(table.id);
+                          setIdentifyError(null);
+                        }}
+                        className={`h-24 rounded-2xl border-2 p-3 flex flex-col items-center justify-center gap-1 transition ${
+                          selected
+                            ? "border-teal-600 bg-teal-50 text-teal-950 shadow-sm"
+                            : "border-stone-200 hover:border-teal-300 bg-white text-stone-800"
+                        }`}
+                      >
+                        <span className="text-xl font-extrabold">{table.name}</span>
+                        <span className="text-xs font-medium text-stone-500">Externa</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-sm font-bold text-stone-800">
+                Seu nome *
+              </label>
+              <div className="relative">
+                <User className="w-5 h-5 text-stone-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={customerName}
+                  onChange={(e) => {
+                    setCustomerName(e.target.value);
+                    setIdentifyError(null);
+                  }}
+                  maxLength={80}
+                  placeholder="Ex.: Mariana, João..."
+                  className="w-full h-14 rounded-2xl border border-stone-300 pl-12 pr-4 text-base font-medium focus:outline-none focus:ring-2 focus:ring-purple-600"
+                />
+              </div>
+            </div>
+
+            {identifyError && (
+              <div className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm font-medium text-rose-800">
+                {identifyError}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="w-full h-15 rounded-2xl bg-purple-700 hover:bg-purple-800 active:scale-[0.99] text-white font-bold text-lg shadow-md transition"
+            >
+              Acessar Cardápio →
+            </button>
+          </form>
+        </div>
+      </main>
+    );
+  }
+
+  if (step === "confirmed" && confirmedOrder) {
+    return (
+      <main className="min-h-screen bg-[#FAF7F2] p-4 sm:p-8 flex items-center justify-center">
+        <div className="max-w-lg w-full bg-white rounded-3xl border border-stone-200 shadow-lg p-7 sm:p-8 space-y-6 text-center">
+          <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-9 h-9" />
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
+              Pedido enviado para a cozinha!
+            </span>
+            <h1 className="text-3xl font-extrabold text-stone-900">
+              Pedido #{confirmedOrder.orderNumber}
+            </h1>
+            <p className="text-xs font-semibold text-stone-500">
+              Pedido recebido às {formatTime(confirmedOrder.createdAt)}
+            </p>
+            <p className="text-sm text-stone-600 pt-1">
+              Obrigado, <strong>{confirmedOrder.customerName}</strong>! Assim que ficar pronto, entregaremos na{" "}
+              <strong>{confirmedOrder.tableName}</strong> (Área {confirmedOrder.tableArea}).
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-stone-50 border border-stone-200 p-4 text-left space-y-2.5">
+            {confirmedOrder.items.map((item) => (
+              <div key={item.id} className="text-sm">
+                <div className="flex justify-between font-bold text-stone-900">
+                  <span>
+                    {item.quantity}x {item.productName}
+                  </span>
+                  <span>{formatBRL(item.totalPrice)}</span>
+                </div>
+                {item.customizations.length > 0 && (
+                  <p className="text-xs text-stone-600">
+                    {item.customizations.map((c) => c.optionName).join(" • ")}
+                  </p>
+                )}
+              </div>
+            ))}
+            <div className="pt-2 border-t border-stone-200 flex justify-between font-extrabold text-base text-stone-900">
+              <span>Total</span>
+              <span className="text-purple-800">
+                {formatBRL(confirmedOrder.totalAmount)}
+              </span>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 font-medium space-y-1">
+            {confirmedOrder.paymentMethod && (
+              <p>
+                Forma selecionada:{" "}
+                <strong>{PAYMENT_METHOD_LABELS[confirmedOrder.paymentMethod]}</strong>
+              </p>
+            )}
+            <p>
+              O pagamento será realizado presencialmente no caixa após o consumo.
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button
+              type="button"
+              onClick={() => handleNewOrder(true)}
+              className="flex-1 h-13 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-sm transition"
+            >
+              Fazer outro pedido nesta mesa
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNewOrder(false)}
+              className="h-13 px-5 rounded-2xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 font-semibold text-sm transition"
+            >
+              Trocar mesa / cliente
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#FAF7F2] flex flex-col">
+      {/* Sticky header */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-stone-200 px-4 sm:px-6 py-3.5">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setStep("identify")}
+              className="p-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700"
+              title="Alterar mesa ou nome"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="font-extrabold text-stone-900 text-lg">
+                  {selectedTable?.name}
+                </h1>
+                {selectedTable && <AreaBadge area={selectedTable.area} />}
+              </div>
+              <p className="text-xs text-stone-600">
+                Cliente: <strong className="text-stone-900">{customerName}</strong>
+              </p>
+            </div>
+          </div>
+
+          <div className="relative flex-1 max-w-sm min-w-[200px]">
+            <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Buscar no cardápio..."
+              className="w-full h-11 rounded-2xl border border-stone-200 bg-stone-50 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+            />
+          </div>
+        </div>
+      </header>
+
+      {/* Main layout */}
+      <div className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 items-start">
+        <div className="space-y-6 pb-24 lg:pb-6">
+          {/* Category pills */}
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            <button
+              type="button"
+              onClick={() => setActiveCategoryId("all")}
+              className={`shrink-0 h-11 px-5 rounded-2xl text-sm font-bold transition ${
+                activeCategoryId === "all"
+                  ? "bg-purple-700 text-white shadow-sm"
+                  : "bg-white border border-stone-200 text-stone-700 hover:bg-stone-50"
+              }`}
+            >
+              Todos
+            </button>
+            {categories.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setActiveCategoryId(cat.id)}
+                className={`shrink-0 h-11 px-5 rounded-2xl text-sm font-bold transition ${
+                  activeCategoryId === cat.id
+                    ? "bg-purple-700 text-white shadow-sm"
+                    : "bg-white border border-stone-200 text-stone-700 hover:bg-stone-50"
+                }`}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+
+          {/* Products Grid */}
+          {filteredProducts.length === 0 ? (
+            <div className="bg-white rounded-3xl border border-stone-200 p-10 text-center text-stone-500">
+              Nenhum produto encontrado nesta busca.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {filteredProducts.map((product) => (
+                <button
+                  key={product.id}
+                  type="button"
+                  onClick={() => setActiveProduct(product)}
+                  className="group text-left bg-white rounded-3xl border border-stone-200 hover:border-purple-500 hover:shadow-md p-4 flex gap-4 transition-all active:scale-[0.99]"
+                >
+                  <ProductImage
+                    src={product.imageUrl}
+                    alt={product.name}
+                    className="w-28 h-28 rounded-2xl shrink-0"
+                  />
+                  <div className="flex-1 min-w-0 flex flex-col justify-between">
+                    <div>
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-purple-700">
+                        {product.categoryName}
+                      </span>
+                      <h3 className="font-bold text-stone-900 text-base leading-snug mt-0.5">
+                        {product.name}
+                      </h3>
+                      {product.description && (
+                        <p className="text-xs text-stone-500 line-clamp-2 mt-1">
+                          {product.description}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="pt-3 flex items-center justify-between gap-2">
+                      <span className="font-extrabold text-base text-stone-900">
+                        {formatBRL(product.price)}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-purple-700 bg-purple-50 group-hover:bg-purple-700 group-hover:text-white px-3 py-1.5 rounded-xl transition-colors">
+                        {product.customizationGroups.length > 0 && (
+                          <Sparkles className="w-3.5 h-3.5" />
+                        )}
+                        {product.customizationGroups.length > 0
+                          ? "Personalizar"
+                          : "Adicionar"}
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop sticky Cart */}
+        <aside className="hidden lg:block sticky top-24 h-[calc(100vh-120px)]">
+          <CartPanel
+            items={cartItems}
+            orderNotes={orderNotes}
+            onOrderNotesChange={setOrderNotes}
+            onUpdateQuantity={handleUpdateCartQuantity}
+            onRemoveItem={handleRemoveCartItem}
+            onReviewOrder={() => {
+              setSubmitError(null);
+              setReviewOpen(true);
+            }}
+          />
+        </aside>
+      </div>
+
+      {/* Mobile / Portrait Tablet floating cart bar */}
+      {cartCount > 0 && (
+        <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 p-4 bg-white/95 backdrop-blur-sm border-t border-stone-200">
+          <button
+            type="button"
+            onClick={() => setMobileCartOpen(true)}
+            className="w-full h-14 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-bold px-5 flex items-center justify-between shadow-lg"
+          >
+            <span className="flex items-center gap-2.5">
+              <ShoppingBag className="w-5 h-5" />
+              Ver Pedido ({cartCount} {cartCount === 1 ? "item" : "itens"})
+            </span>
+            <span className="text-lg">{formatBRL(cartTotal)}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Mobile Cart Drawer */}
+      {mobileCartOpen && (
+        <div className="lg:hidden fixed inset-0 z-40 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full sm:max-w-lg h-[85vh] bg-white rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col">
+            <div className="p-3 border-b border-stone-100 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setMobileCartOpen(false)}
+                className="p-2 rounded-full hover:bg-stone-100 text-stone-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <CartPanel
+                items={cartItems}
+                orderNotes={orderNotes}
+                onOrderNotesChange={setOrderNotes}
+                onUpdateQuantity={handleUpdateCartQuantity}
+                onRemoveItem={handleRemoveCartItem}
+                onReviewOrder={() => {
+                  setSubmitError(null);
+                  setReviewOpen(true);
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeProduct && (
+        <ProductModal
+          product={activeProduct}
+          onClose={() => setActiveProduct(null)}
+          onAddToCart={handleAddToCart}
+        />
+      )}
+
+      {reviewOpen && selectedTable && (
+        <OrderReviewModal
+          table={selectedTable}
+          customerName={customerName.trim()}
+          items={cartItems}
+          orderNotes={orderNotes}
+          submitting={submitting}
+          error={submitError}
+          onClose={() => setReviewOpen(false)}
+          onConfirm={handleConfirmOrder}
+        />
+      )}
+    </div>
+  );
+}
