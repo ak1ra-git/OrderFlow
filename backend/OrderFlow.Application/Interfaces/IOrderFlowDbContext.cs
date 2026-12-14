@@ -15,6 +15,7 @@ public interface IOrderFlowDbContext
     DbSet<OrderItem> OrderItems { get; }
     DbSet<OrderItemCustomization> OrderItemCustomizations { get; }
     DbSet<Expense> Expenses { get; }
+    DbSet<StoreSettings> StoreSettings { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

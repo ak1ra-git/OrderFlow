@@ -192,6 +192,13 @@ export interface CartItem {
   }[];
 }
 
+export interface StoreSettings {
+  storeName: string;
+  subtitle?: string | null;
+  isAcceptingOrders: boolean;
+  updatedAt: string;
+}
+
 export interface CreateOrderPayload {
   tableId: number;
   customerName: string;

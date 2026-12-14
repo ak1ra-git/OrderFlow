@@ -1,0 +1,22 @@
+namespace OrderFlow.Application.DTOs;
+
+public record StoreSettingsDto(
+    string StoreName,
+    string? Subtitle,
+    bool IsAcceptingOrders,
+    DateTimeOffset UpdatedAt);
+
+public record UpdateStoreSettingsRequest(
+    string StoreName,
+    string? Subtitle,
+    bool IsAcceptingOrders);
+
+public record OrderFlowBackupDto(
+    DateTimeOffset ExportedAt,
+    StoreSettingsDto StoreSettings,
+    IReadOnlyList<TableDto> Tables,
+    IReadOnlyList<CategoryDto> Categories,
+    IReadOnlyList<CustomizationGroupDto> CustomizationGroups,
+    IReadOnlyList<ProductDto> Products,
+    IReadOnlyList<OrderDto> Orders,
+    IReadOnlyList<ExpenseDto> Expenses);

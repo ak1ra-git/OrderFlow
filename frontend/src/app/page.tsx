@@ -1,7 +1,31 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChefHat, Lock, ShoppingBag, Sparkles, Utensils } from "lucide-react";
+import { publicApi } from "@/services/api";
 
 export default function HomePage() {
+  const [storeName, setStoreName] = useState("OrderFlow");
+  const [subtitle, setSubtitle] = useState("Sistema Digital de Pedidos");
+  const [tableCount, setTableCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      publicApi.getStoreSettings().catch(() => null),
+      publicApi.getTables().catch(() => null),
+    ]).then(([settings, tables]) => {
+      if (!active) return;
+      if (settings?.storeName) setStoreName(settings.storeName);
+      if (settings?.subtitle) setSubtitle(settings.subtitle);
+      if (tables) setTableCount(tables.length);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <main className="min-h-screen flex flex-col justify-between bg-gradient-to-br from-[#FAF7F2] via-[#F7F1FA] to-[#FDF5EB] p-6 sm:p-10">
       <header className="max-w-5xl w-full mx-auto flex items-center justify-between">
@@ -11,23 +35,23 @@ export default function HomePage() {
           </div>
           <div>
             <h1 className="text-xl font-extrabold tracking-tight text-stone-900">
-              OrderFlow
+              {storeName}
             </h1>
-            <p className="text-xs font-medium text-stone-500">
-              Sistema Digital de Pedidos
-            </p>
+            <p className="text-xs font-medium text-stone-500">{subtitle}</p>
           </div>
         </div>
         <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-stone-200 text-xs font-semibold text-stone-600 shadow-2xs">
           <Sparkles className="w-3.5 h-3.5 text-purple-600" />
-          6 Mesas • Interna &amp; Externa
+          {tableCount !== null
+            ? `${tableCount} Mesas • Interna & Externa`
+            : "Mesas • Interna & Externa"}
         </span>
       </header>
 
       <section className="max-w-4xl w-full mx-auto my-10 space-y-8">
         <div className="text-center space-y-3">
           <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900">
-            Bem-vindo ao OrderFlow
+            Bem-vindo ao {storeName}
           </h2>
           <p className="text-base sm:text-lg text-stone-600 max-w-2xl mx-auto">
             Escolha como deseja acessar o sistema neste dispositivo. O cliente faz o pedido direto da mesa e o administrador acompanha tudo em tempo real.
@@ -78,7 +102,7 @@ export default function HomePage() {
                   Administrador
                 </h3>
                 <p className="text-sm text-stone-300 mt-2">
-                  Receba pedidos em tempo real, marque pedidos prontos, registre pagamentos no caixa, configure o cardápio e consulte o financeiro.
+                  Receba pedidos em tempo real, marque pedidos feitos, confirme pagamentos no caixa, configure o cardápio e consulte o financeiro.
                 </p>
               </div>
             </div>

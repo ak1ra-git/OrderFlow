@@ -44,6 +44,28 @@ public class OrdersController : ControllerBase
         return Ok(orders);
     }
 
+    [HttpGet("api/admin/orders/export-csv")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> ExportOrdersCsv(
+        [FromQuery] DateOnly? fromDate,
+        [FromQuery] DateOnly? toDate,
+        [FromQuery] OrderStatus? status,
+        [FromQuery] PaymentStatus? paymentStatus,
+        [FromQuery] PaymentMethod? paymentMethod,
+        [FromQuery] int? tableId,
+        [FromQuery] string? search,
+        [FromQuery] int tzOffsetMinutes = -180,
+        CancellationToken ct = default)
+    {
+        var csv = await _orderService.ExportOrdersCsvAsync(
+            fromDate, toDate, status, paymentStatus, paymentMethod, tableId, search, tzOffsetMinutes, ct);
+        var bom = new byte[] { 0xEF, 0xBB, 0xBF };
+        var content = System.Text.Encoding.UTF8.GetBytes(csv);
+        var bytes = bom.Concat(content).ToArray();
+        var fileName = $"pedidos-orderflow-{DateTime.UtcNow:yyyy-MM-dd}.csv";
+        return File(bytes, "text/csv; charset=utf-8", fileName);
+    }
+
     [HttpGet("api/admin/orders/{id:guid}")]
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<OrderDto>> GetOrderById(Guid id, CancellationToken ct)

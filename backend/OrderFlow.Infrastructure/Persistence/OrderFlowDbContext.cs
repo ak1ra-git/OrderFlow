@@ -21,6 +21,7 @@ public class OrderFlowDbContext : DbContext, IOrderFlowDbContext
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<OrderItemCustomization> OrderItemCustomizations => Set<OrderItemCustomization>();
     public DbSet<Expense> Expenses => Set<Expense>();
+    public DbSet<StoreSettings> StoreSettings => Set<StoreSettings>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -142,6 +143,15 @@ public class OrderFlowDbContext : DbContext, IOrderFlowDbContext
             entity.Property(e => e.Amount).HasPrecision(10, 2);
             entity.Property(e => e.Notes).HasMaxLength(400);
             entity.HasIndex(e => e.ExpenseDate);
+        });
+
+        modelBuilder.Entity<StoreSettings>(entity =>
+        {
+            entity.ToTable("store_settings");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.StoreName).HasMaxLength(120).IsRequired();
+            entity.Property(e => e.Subtitle).HasMaxLength(200);
         });
 
         modelBuilder.Entity<OrderItemCustomization>(entity =>

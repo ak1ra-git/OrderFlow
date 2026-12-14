@@ -20,6 +20,16 @@ public class OrderService
 
     public async Task<OrderDto> CreateOrderAsync(CreateOrderRequest request, CancellationToken ct = default)
     {
+        var storeSettings = await _db.StoreSettings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == 1, ct);
+        if (storeSettings is { IsAcceptingOrders: false })
+        {
+            throw new DomainException(
+                "No momento não estamos recebendo novos pedidos pelo tablet. Fale com o atendente.",
+                409);
+        }
+
         if (string.IsNullOrWhiteSpace(request.CustomerName))
         {
             throw new DomainException("O nome do cliente é obrigatório.", 400);
@@ -221,6 +231,63 @@ public class OrderService
             .ToListAsync(ct);
 
         return orders.Select(OrderMapper.ToDto).ToList();
+    }
+
+    public async Task<string> ExportOrdersCsvAsync(
+        DateOnly? fromDate = null,
+        DateOnly? toDate = null,
+        OrderStatus? status = null,
+        PaymentStatus? paymentStatus = null,
+        PaymentMethod? paymentMethod = null,
+        int? tableId = null,
+        string? search = null,
+        int tzOffsetMinutes = -180,
+        CancellationToken ct = default)
+    {
+        var orders = await GetOrdersAsync(
+            fromDate, toDate, status, paymentStatus, paymentMethod, tableId, search, tzOffsetMinutes, ct);
+
+        var offset = TimeSpan.FromMinutes(tzOffsetMinutes);
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("Numero;DataHora;Mesa;Area;Cliente;Status;Pagamento;FormaPagamento;Total;Itens;Observacoes;MotivoCancelamento");
+
+        foreach (var o in orders)
+        {
+            var localDate = o.CreatedAt.ToOffset(offset).ToString("dd/MM/yyyy HH:mm");
+            var itemsSummary = string.Join(" | ", o.Items.Select(i =>
+            {
+                var customs = i.Customizations.Count > 0
+                    ? $" ({string.Join(", ", i.Customizations.Select(c => c.OptionName))})"
+                    : "";
+                return $"{i.Quantity}x {i.ProductName}{customs}";
+            }));
+
+            sb.AppendLine(string.Join(";",
+                CsvEscape($"#{o.OrderNumber}"),
+                CsvEscape(localDate),
+                CsvEscape(o.TableName),
+                CsvEscape(o.TableArea.ToString()),
+                CsvEscape(o.CustomerName),
+                CsvEscape(o.Status.ToString()),
+                CsvEscape(o.PaymentStatus.ToString()),
+                CsvEscape(o.PaymentMethod?.ToString() ?? ""),
+                CsvEscape(o.TotalAmount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)),
+                CsvEscape(itemsSummary),
+                CsvEscape(o.Notes ?? ""),
+                CsvEscape(o.CancellationReason ?? "")));
+        }
+
+        return sb.ToString();
+    }
+
+    private static string CsvEscape(string value)
+    {
+        var clean = value.Replace("\r", " ").Replace("\n", " ");
+        if (clean.Contains(';') || clean.Contains('"'))
+        {
+            return $"\"{clean.Replace("\"", "\"\"")}\"";
+        }
+        return clean;
     }
 
     public async Task<OrderDto> GetOrderByIdAsync(Guid id, CancellationToken ct = default)

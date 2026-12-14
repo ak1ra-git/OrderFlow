@@ -8,6 +8,7 @@ import {
   Bell,
   ChefHat,
   Clock,
+  Download,
   History,
   LogOut,
   RefreshCw,
@@ -23,6 +24,7 @@ import {
   ApiError,
   authApi,
   clearAdminToken,
+  publicApi,
 } from "@/services/api";
 import {
   createOrdersHubConnection,
@@ -49,6 +51,7 @@ export default function AdminDashboardPage() {
   const router = useRouter();
   const [authChecked, setAuthChecked] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTab>("pedidos");
+  const [storeName, setStoreName] = useState("OrderFlow");
 
   // Realtime & audio
   const [rtState, setRtState] = useState<RealtimeConnectionState>("disconnected");
@@ -141,6 +144,12 @@ export default function AdminDashboardPage() {
           setFinFrom((prev) => prev || today);
           setFinTo((prev) => prev || today);
           setAuthChecked(true);
+          publicApi
+            .getStoreSettings()
+            .then((s) => {
+              if (active && s.storeName) setStoreName(s.storeName);
+            })
+            .catch(() => null);
         }
       })
       .catch(() => {
@@ -397,7 +406,7 @@ export default function AdminDashboardPage() {
             </Link>
             <div>
               <h1 className="font-extrabold text-base sm:text-lg leading-tight">
-                OrderFlow Admin
+                {storeName} Admin
               </h1>
               <div className="flex items-center gap-2 text-xs text-stone-300">
                 <span className="inline-flex items-center gap-1">
@@ -597,48 +606,68 @@ export default function AdminDashboardPage() {
         {activeTab === "historico" && (
           <div className="space-y-5">
             <div className="bg-white rounded-3xl border border-stone-200 p-4 sm:p-5 space-y-4">
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const d = getLocalDateInput(0);
+                      setHistFrom(d);
+                      setHistTo(d);
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold"
+                  >
+                    Hoje
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const d = getLocalDateInput(-1);
+                      setHistFrom(d);
+                      setHistTo(d);
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold"
+                  >
+                    Ontem
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHistFrom(getLocalDateInput(-6));
+                      setHistTo(getLocalDateInput(0));
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold"
+                  >
+                    Últimos 7 dias
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHistFrom("");
+                      setHistTo("");
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold"
+                  >
+                    Todo o período
+                  </button>
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => {
-                    const d = getLocalDateInput(0);
-                    setHistFrom(d);
-                    setHistTo(d);
-                  }}
-                  className="px-3.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold"
+                  onClick={() =>
+                    adminApi.downloadOrdersCsv({
+                      fromDate: histFrom || undefined,
+                      toDate: histTo || undefined,
+                      status: histStatus,
+                      paymentStatus: histPayment,
+                      paymentMethod: histPaymentMethod,
+                      search: histSearch,
+                    })
+                  }
+                  className="px-3.5 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-950 text-white text-xs font-bold flex items-center gap-1.5"
                 >
-                  Hoje
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const d = getLocalDateInput(-1);
-                    setHistFrom(d);
-                    setHistTo(d);
-                  }}
-                  className="px-3.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold"
-                >
-                  Ontem
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHistFrom(getLocalDateInput(-6));
-                    setHistTo(getLocalDateInput(0));
-                  }}
-                  className="px-3.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold"
-                >
-                  Últimos 7 dias
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHistFrom("");
-                    setHistTo("");
-                  }}
-                  className="px-3.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold"
-                >
-                  Todo o período
+                  <Download className="w-3.5 h-3.5" />
+                  Exportar CSV
                 </button>
               </div>
 
@@ -772,7 +801,9 @@ export default function AdminDashboardPage() {
           />
         )}
 
-        {activeTab === "cardapio" && <MenuConfigPanel />}
+        {activeTab === "cardapio" && (
+          <MenuConfigPanel onStoreNameChanged={setStoreName} />
+        )}
       </main>
 
       {cancelTarget && (

@@ -21,6 +21,7 @@ import {
   Order,
   PaymentMethod,
   Product,
+  StoreSettings,
 } from "@/types/orderflow";
 import { formatBRL, formatTime } from "@/lib/format";
 import { ProductImage } from "@/components/ProductImage";
@@ -36,6 +37,7 @@ export default function CustomerPage() {
   const [tables, setTables] = useState<DiningTable[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [storeSettings, setStoreSettings] = useState<StoreSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -62,13 +64,15 @@ export default function CustomerPage() {
     setLoading(true);
     setLoadError(null);
     try {
-      const [tablesData, menuData] = await Promise.all([
+      const [tablesData, menuData, settingsData] = await Promise.all([
         publicApi.getTables(),
         publicApi.getMenu(),
+        publicApi.getStoreSettings().catch(() => null),
       ]);
       setTables(tablesData);
       setCategories(menuData.categories);
       setProducts(menuData.products);
+      if (settingsData) setStoreSettings(settingsData);
     } catch (err) {
       setLoadError(
         err instanceof ApiError
@@ -82,12 +86,17 @@ export default function CustomerPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([publicApi.getTables(), publicApi.getMenu()])
-      .then(([tablesData, menuData]) => {
+    Promise.all([
+      publicApi.getTables(),
+      publicApi.getMenu(),
+      publicApi.getStoreSettings().catch(() => null),
+    ])
+      .then(([tablesData, menuData, settingsData]) => {
         if (!active) return;
         setTables(tablesData);
         setCategories(menuData.categories);
         setProducts(menuData.products);
+        if (settingsData) setStoreSettings(settingsData);
       })
       .catch((err) => {
         if (!active) return;
@@ -276,8 +285,16 @@ export default function CustomerPage() {
               <ArrowLeft className="w-4 h-4" />
               Início
             </Link>
-            <span className="text-sm font-bold text-purple-800">OrderFlow • Cliente</span>
+            <span className="text-sm font-bold text-purple-800">
+              {storeSettings?.storeName ?? "OrderFlow"} • Cliente
+            </span>
           </div>
+
+          {storeSettings && !storeSettings.isAcceptingOrders && (
+            <div className="rounded-2xl bg-amber-50 border border-amber-300 px-5 py-4 text-sm font-semibold text-amber-950">
+              No momento os pedidos pelo tablet estão pausados. Caso precise de atendimento, chame um atendente no balcão.
+            </div>
+          )}
 
           <form
             onSubmit={handleStartOrder}

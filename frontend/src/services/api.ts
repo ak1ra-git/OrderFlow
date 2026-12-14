@@ -11,6 +11,7 @@ import {
   PaymentMethod,
   PaymentStatus,
   Product,
+  StoreSettings,
   TableArea,
 } from "@/types/orderflow";
 import { getTimezoneOffsetMinutes } from "@/lib/format";
@@ -88,6 +89,7 @@ async function request<T>(
 
 // Public endpoints
 export const publicApi = {
+  getStoreSettings: () => request<StoreSettings>("/api/store"),
   getTables: () => request<DiningTable[]>("/api/tables"),
   getMenu: () => request<MenuResponse>("/api/menu"),
   createOrder: (payload: CreateOrderPayload) =>
@@ -171,8 +173,66 @@ export interface UpsertExpensePayload {
   notes: string | null;
 }
 
+async function downloadAuthenticatedFile(path: string, fallbackName: string): Promise<void> {
+  const token = getAdminToken();
+  if (!token) {
+    throw new ApiError("Sessão administrativa expirada.", 401);
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) clearAdminToken();
+    throw new ApiError("Não foi possível exportar o arquivo.", response.status);
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") || "";
+  const match = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/i);
+  const fileName = match ? match[1].replace(/['"]/g, "") : fallbackName;
+
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+}
+
 // Admin endpoints
 export const adminApi = {
+  updateStoreSettings: (payload: {
+    storeName: string;
+    subtitle: string | null;
+    isAcceptingOrders: boolean;
+  }) =>
+    request<StoreSettings>("/api/admin/store", {
+      method: "PUT",
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+  downloadBackupJson: () =>
+    downloadAuthenticatedFile("/api/admin/backup/export", "orderflow-backup.json"),
+  downloadOrdersCsv: (filters: OrdersFilter = {}) => {
+    const params = new URLSearchParams();
+    if (filters.fromDate) params.set("fromDate", filters.fromDate);
+    if (filters.toDate) params.set("toDate", filters.toDate);
+    if (filters.status) params.set("status", filters.status);
+    if (filters.paymentStatus) params.set("paymentStatus", filters.paymentStatus);
+    if (filters.paymentMethod) params.set("paymentMethod", filters.paymentMethod);
+    if (filters.tableId) params.set("tableId", String(filters.tableId));
+    if (filters.search?.trim()) params.set("search", filters.search.trim());
+    params.set("tzOffsetMinutes", String(getTimezoneOffsetMinutes()));
+    return downloadAuthenticatedFile(
+      `/api/admin/orders/export-csv?${params.toString()}`,
+      "pedidos-orderflow.csv"
+    );
+  },
   getOrders: (filters: OrdersFilter = {}) => {
     const params = new URLSearchParams();
     if (filters.fromDate) params.set("fromDate", filters.fromDate);

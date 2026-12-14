@@ -8,6 +8,7 @@ public static class DatabaseSeeder
 {
     public static async Task SeedAsync(OrderFlowDbContext db, CancellationToken ct = default)
     {
+        await SeedStoreSettingsAsync(db, ct);
         await SeedTablesAsync(db, ct);
 
         if (await db.Categories.AnyAsync(ct))
@@ -155,6 +156,26 @@ public static class DatabaseSeeder
         };
 
         db.Products.AddRange(products);
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static async Task SeedStoreSettingsAsync(OrderFlowDbContext db, CancellationToken ct)
+    {
+        if (await db.StoreSettings.AnyAsync(ct))
+        {
+            return;
+        }
+
+        var defaultName = Environment.GetEnvironmentVariable("DEFAULT_STORE_NAME");
+        db.StoreSettings.Add(new StoreSettings
+        {
+            Id = 1,
+            StoreName = string.IsNullOrWhiteSpace(defaultName) ? "OrderFlow" : defaultName.Trim(),
+            Subtitle = "Sistema Digital de Pedidos",
+            IsAcceptingOrders = true,
+            UpdatedAt = DateTimeOffset.UtcNow
+        });
+
         await db.SaveChangesAsync(ct);
     }
 

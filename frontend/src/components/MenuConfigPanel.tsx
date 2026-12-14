@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import {
+  Download,
   Edit2,
   FolderPlus,
   Layers,
   MapPin,
   Plus,
   SlidersHorizontal,
+  Store,
   Trash2,
   UtensilsCrossed,
   X,
@@ -15,6 +17,7 @@ import {
 import {
   adminApi,
   ApiError,
+  publicApi,
   UpsertCategoryPayload,
   UpsertCustomizationGroupPayload,
   UpsertProductPayload,
@@ -42,14 +45,24 @@ const PRESET_IMAGES = [
   { label: "Água", url: "/images/products/water.svg" },
 ];
 
-type SubTab = "produtos" | "categorias" | "personalizacoes" | "mesas";
+type SubTab = "produtos" | "categorias" | "personalizacoes" | "mesas" | "loja";
 
-export function MenuConfigPanel() {
+export function MenuConfigPanel({
+  onStoreNameChanged,
+}: {
+  onStoreNameChanged?: (name: string) => void;
+}) {
   const [subTab, setSubTab] = useState<SubTab>("produtos");
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [groups, setGroups] = useState<CustomizationGroup[]>([]);
   const [tables, setTables] = useState<DiningTable[]>([]);
+  const [storeName, setStoreName] = useState("OrderFlow");
+  const [storeSubtitle, setStoreSubtitle] = useState("Sistema Digital de Pedidos");
+  const [isAcceptingOrders, setIsAcceptingOrders] = useState(true);
+  const [savingStore, setSavingStore] = useState(false);
+  const [storeSavedMsg, setStoreSavedMsg] = useState<string | null>(null);
+  const [backingUp, setBackingUp] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -93,13 +106,19 @@ export function MenuConfigPanel() {
       adminApi.getProducts(),
       adminApi.getCustomizations(),
       adminApi.getTables(),
+      publicApi.getStoreSettings().catch(() => null),
     ])
-      .then(([cats, prods, grps, tbls]) => {
+      .then(([cats, prods, grps, tbls, settings]) => {
         if (!active) return;
         setCategories(cats);
         setProducts(prods);
         setGroups(grps);
         setTables(tbls);
+        if (settings) {
+          setStoreName(settings.storeName);
+          setStoreSubtitle(settings.subtitle ?? "");
+          setIsAcceptingOrders(settings.isAcceptingOrders);
+        }
       })
       .catch((err) => {
         if (!active) return;
@@ -222,6 +241,18 @@ export function MenuConfigPanel() {
           >
             <MapPin className="w-4 h-4" />
             Mesas ({tables.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab("loja")}
+            className={`px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition ${
+              subTab === "loja"
+                ? "bg-white text-stone-900 shadow-xs"
+                : "text-stone-600 hover:text-stone-900"
+            }`}
+          >
+            <Store className="w-4 h-4" />
+            Loja &amp; Backup
           </button>
         </div>
 
@@ -485,7 +516,7 @@ export function MenuConfigPanel() {
             </div>
           ))}
         </div>
-      ) : (
+      ) : subTab === "mesas" ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {tables.map((tbl) => (
             <div
@@ -536,6 +567,128 @@ export function MenuConfigPanel() {
               </div>
             </div>
           ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setSavingStore(true);
+              setError(null);
+              setStoreSavedMsg(null);
+              try {
+                const updated = await adminApi.updateStoreSettings({
+                  storeName: storeName.trim(),
+                  subtitle: storeSubtitle.trim() || null,
+                  isAcceptingOrders,
+                });
+                setStoreName(updated.storeName);
+                setStoreSubtitle(updated.subtitle ?? "");
+                setIsAcceptingOrders(updated.isAcceptingOrders);
+                onStoreNameChanged?.(updated.storeName);
+                setStoreSavedMsg("Configurações da loja salvas com sucesso.");
+              } catch (err) {
+                setError(err instanceof ApiError ? err.message : "Erro ao salvar configurações.");
+              } finally {
+                setSavingStore(false);
+              }
+            }}
+            className="bg-white rounded-3xl border border-stone-200 p-6 space-y-4"
+          >
+            <div>
+              <h3 className="text-lg font-bold text-stone-900">
+                Identidade e Atendimento da Loja
+              </h3>
+              <p className="text-xs text-stone-500 mt-0.5">
+                Personalize o nome exibido nos tablets e pause ou reative novos pedidos a qualquer momento.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-stone-700 mb-1">
+                Nome do estabelecimento *
+              </label>
+              <input
+                required
+                value={storeName}
+                onChange={(e) => setStoreName(e.target.value)}
+                placeholder="Ex.: Mister M"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-stone-700 mb-1">
+                Subtítulo
+              </label>
+              <input
+                value={storeSubtitle}
+                onChange={(e) => setStoreSubtitle(e.target.value)}
+                placeholder="Ex.: Lanchonete & Açaíteria"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm"
+              />
+            </div>
+
+            <label className="flex items-center gap-2.5 text-sm font-medium text-stone-800 pt-1 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isAcceptingOrders}
+                onChange={(e) => setIsAcceptingOrders(e.target.checked)}
+                className="w-4 h-4 accent-purple-700"
+              />
+              Recebendo pedidos pelo tablet do cliente
+            </label>
+
+            {storeSavedMsg && (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs font-semibold text-emerald-800">
+                {storeSavedMsg}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={savingStore}
+              className="h-11 px-5 rounded-2xl bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white text-sm font-bold"
+            >
+              {savingStore ? "Salvando..." : "Salvar Configurações"}
+            </button>
+          </form>
+
+          <div className="bg-white rounded-3xl border border-stone-200 p-6 space-y-4 flex flex-col justify-between">
+            <div className="space-y-2">
+              <h3 className="text-lg font-bold text-stone-900">
+                Backup &amp; Segurança dos Dados
+              </h3>
+              <p className="text-sm text-stone-600">
+                Exporte a qualquer momento uma cópia completa em JSON contendo todos os pedidos, itens, despesas, mesas, categorias, produtos e personalizações cadastradas.
+              </p>
+              <p className="text-xs text-stone-500">
+                Dica: na aba <strong>Histórico</strong> você também pode clicar em <strong>Exportar CSV</strong> para abrir o relatório filtrado direto no Excel ou Google Sheets.
+              </p>
+            </div>
+
+            <div>
+              <button
+                type="button"
+                disabled={backingUp}
+                onClick={async () => {
+                  setBackingUp(true);
+                  setError(null);
+                  try {
+                    await adminApi.downloadBackupJson();
+                  } catch (err) {
+                    setError(err instanceof ApiError ? err.message : "Erro ao gerar backup.");
+                  } finally {
+                    setBackingUp(false);
+                  }
+                }}
+                className="h-12 px-5 rounded-2xl bg-stone-900 hover:bg-stone-950 disabled:opacity-60 text-white text-sm font-bold inline-flex items-center gap-2"
+              >
+                <Download className="w-4 h-4" />
+                {backingUp ? "Gerando arquivo..." : "Baixar Backup Completo (JSON)"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

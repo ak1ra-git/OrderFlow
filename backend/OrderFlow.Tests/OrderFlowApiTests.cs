@@ -286,6 +286,52 @@ public class OrderFlowApiTests : IClassFixture<OrderFlowWebFactory>
     }
 
     [Fact]
+    public async Task StoreSettings_PauseOrders_And_BackupCsvExport_WorkCorrectly()
+    {
+        var publicClient = _factory.CreateClient();
+        var adminClient = await CreateAdminClientAsync();
+
+        var initialStore = await publicClient.GetFromJsonAsync<StoreSettingsDto>("/api/store", JsonOptions);
+        Assert.NotNull(initialStore);
+        Assert.True(initialStore!.IsAcceptingOrders);
+
+        // Update store name to Mister M and pause orders
+        var updateResp = await adminClient.PutAsJsonAsync(
+            "/api/admin/store",
+            new UpdateStoreSettingsRequest("Mister M", "Lanchonete & Açaíteria", false));
+        updateResp.EnsureSuccessStatusCode();
+
+        var menu = await publicClient.GetFromJsonAsync<MenuResponseDto>("/api/menu", JsonOptions);
+        var product = menu!.Products.First(p => p.CustomizationGroups.Count == 0);
+
+        var pausedOrderResp = await publicClient.PostAsJsonAsync("/api/orders", new CreateOrderRequest(
+            TableId: 1,
+            CustomerName: "Teste Pausado",
+            Notes: null,
+            Items: new[] { new CreateOrderItemRequest(product.Id, 1, null, Array.Empty<Guid>()) }));
+        Assert.Equal(HttpStatusCode.Conflict, pausedOrderResp.StatusCode);
+
+        // Re-enable orders
+        var resumeResp = await adminClient.PutAsJsonAsync(
+            "/api/admin/store",
+            new UpdateStoreSettingsRequest("Mister M", "Lanchonete & Açaíteria", true));
+        resumeResp.EnsureSuccessStatusCode();
+
+        // Backup JSON & CSV export
+        var backupResp = await adminClient.GetAsync("/api/admin/backup/export");
+        backupResp.EnsureSuccessStatusCode();
+        var backup = await backupResp.Content.ReadFromJsonAsync<OrderFlowBackupDto>(JsonOptions);
+        Assert.NotNull(backup);
+        Assert.Equal("Mister M", backup!.StoreSettings.StoreName);
+        Assert.True(backup.Tables.Count >= 6);
+
+        var csvResp = await adminClient.GetAsync("/api/admin/orders/export-csv");
+        csvResp.EnsureSuccessStatusCode();
+        var csvText = await csvResp.Content.ReadAsStringAsync();
+        Assert.Contains("Numero;DataHora;Mesa;Area;Cliente;", csvText);
+    }
+
+    [Fact]
     public async Task CreateOrder_RequiresCustomerNameAndValidTable()
     {
         var publicClient = _factory.CreateClient();
