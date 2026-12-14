@@ -162,10 +162,12 @@ public class OrderFlowApiTests : IClassFixture<OrderFlowWebFactory>
             CustomerName: "João",
             Notes: null,
             Items: new[] { new CreateOrderItemRequest(product.Id, 2, null, Array.Empty<Guid>()) },
-            PaymentMethod: PaymentMethod.Pix));
+            PaymentMethod: PaymentMethod.Pix,
+            ConsumptionType: ConsumptionType.ParaLevar));
         order1Resp.EnsureSuccessStatusCode();
         var order1 = (await order1Resp.Content.ReadFromJsonAsync<OrderDto>(JsonOptions))!;
         Assert.Equal(PaymentMethod.Pix, order1.PaymentMethod);
+        Assert.Equal(ConsumptionType.ParaLevar, order1.ConsumptionType);
 
         var order2Resp = await publicClient.PostAsJsonAsync("/api/orders", new CreateOrderRequest(
             TableId: 5,
@@ -328,7 +330,7 @@ public class OrderFlowApiTests : IClassFixture<OrderFlowWebFactory>
         var csvResp = await adminClient.GetAsync("/api/admin/orders/export-csv");
         csvResp.EnsureSuccessStatusCode();
         var csvText = await csvResp.Content.ReadAsStringAsync();
-        Assert.Contains("Numero;DataHora;Mesa;Area;Cliente;", csvText);
+        Assert.Contains("Numero;DataHora;Mesa;Area;Cliente;TipoConsumo;Status;", csvText);
     }
 
     [Fact]

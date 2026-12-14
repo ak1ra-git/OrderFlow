@@ -17,6 +17,7 @@ import { ApiError, publicApi } from "@/services/api";
 import {
   CartItem,
   Category,
+  ConsumptionType,
   DiningTable,
   Order,
   PaymentMethod,
@@ -188,7 +189,10 @@ export default function CustomerPage() {
     setCartItems((prev) => prev.filter((item) => item.cartItemId !== cartItemId));
   };
 
-  const handleConfirmOrder = async (paymentMethod: PaymentMethod) => {
+  const handleConfirmOrder = async (
+    paymentMethod: PaymentMethod,
+    consumptionType: ConsumptionType
+  ) => {
     if (!selectedTable) return;
     setSubmitting(true);
     setSubmitError(null);
@@ -199,6 +203,7 @@ export default function CustomerPage() {
         customerName: customerName.trim(),
         notes: orderNotes.trim() || null,
         paymentMethod,
+        consumptionType,
         items: cartItems.map((item) => ({
           productId: item.product.id,
           quantity: item.quantity,
@@ -428,8 +433,17 @@ export default function CustomerPage() {
               Pedido recebido às {formatTime(confirmedOrder.createdAt)}
             </p>
             <p className="text-sm text-stone-600 pt-1">
-              Obrigado, <strong>{confirmedOrder.customerName}</strong>! Assim que ficar pronto, entregaremos na{" "}
-              <strong>{confirmedOrder.tableName}</strong> (Área {confirmedOrder.tableArea}).
+              Obrigado, <strong>{confirmedOrder.customerName}</strong>!{" "}
+              {confirmedOrder.consumptionType === "ParaLevar" ? (
+                <>
+                  Seu pedido foi marcado <strong>Para levar</strong> e avisaremos assim que estiver embalado ({confirmedOrder.tableName}).
+                </>
+              ) : (
+                <>
+                  Assim que ficar pronto, entregaremos na{" "}
+                  <strong>{confirmedOrder.tableName}</strong> (Área {confirmedOrder.tableArea}).
+                </>
+              )}
             </p>
           </div>
 

@@ -6,6 +6,7 @@ import { ChefHat, Lock, ShoppingBag, Sparkles, Utensils } from "lucide-react";
 import { publicApi } from "@/services/api";
 
 export default function HomePage() {
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
   const [storeName, setStoreName] = useState("OrderFlow");
   const [subtitle, setSubtitle] = useState("Sistema Digital de Pedidos");
   const [tableCount, setTableCount] = useState<number | null>(null);
@@ -49,6 +50,11 @@ export default function HomePage() {
       </header>
 
       <section className="max-w-4xl w-full mx-auto my-10 space-y-8">
+        {isDemoMode && (
+          <div className="rounded-2xl bg-amber-50 border border-amber-300 px-5 py-3.5 text-center text-xs sm:text-sm font-semibold text-amber-950">
+            Modo Demonstração (Portfólio) — teste livremente o pedido como cliente e depois acompanhe no painel administrativo.
+          </div>
+        )}
         <div className="text-center space-y-3">
           <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900">
             Bem-vindo ao {storeName}

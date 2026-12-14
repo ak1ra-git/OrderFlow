@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ConsumptionType,
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
@@ -88,6 +89,21 @@ export function AreaBadge({ area }: { area: TableArea }) {
       }`}
     >
       Área {area}
+    </span>
+  );
+}
+
+export function ConsumptionBadge({ type }: { type: ConsumptionType }) {
+  const isTakeout = type === "ParaLevar";
+  return (
+    <span
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold border ${
+        isTakeout
+          ? "bg-orange-100 text-orange-900 border-orange-300"
+          : "bg-sky-50 text-sky-900 border-sky-200"
+      }`}
+    >
+      {isTakeout ? "Para levar" : "Comer na hora"}
     </span>
   );
 }

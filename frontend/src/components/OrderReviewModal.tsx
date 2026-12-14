@@ -7,13 +7,40 @@ import {
   CheckCircle2,
   CreditCard,
   QrCode,
+  ShoppingBag,
+  Utensils,
   Wallet,
   X,
 } from "lucide-react";
-import { CartItem, DiningTable, PaymentMethod } from "@/types/orderflow";
+import {
+  CartItem,
+  ConsumptionType,
+  DiningTable,
+  PaymentMethod,
+} from "@/types/orderflow";
 import { formatBRL } from "@/lib/format";
 import { calculateCartItemTotal } from "@/components/CartPanel";
 import { AreaBadge } from "@/components/StatusBadge";
+
+const CONSUMPTION_OPTIONS: {
+  type: ConsumptionType;
+  label: string;
+  description: string;
+  icon: typeof Utensils;
+}[] = [
+  {
+    type: "ComerNaHora",
+    label: "Comer na hora",
+    description: "Servir na mesa",
+    icon: Utensils,
+  },
+  {
+    type: "ParaLevar",
+    label: "Para levar",
+    description: "Embalado para viagem",
+    icon: ShoppingBag,
+  },
+];
 
 const PAYMENT_OPTIONS: {
   method: PaymentMethod;
@@ -34,7 +61,7 @@ interface OrderReviewModalProps {
   submitting: boolean;
   error: string | null;
   onClose: () => void;
-  onConfirm: (paymentMethod: PaymentMethod) => void;
+  onConfirm: (paymentMethod: PaymentMethod, consumptionType: ConsumptionType) => void;
 }
 
 export function OrderReviewModal({
@@ -47,18 +74,23 @@ export function OrderReviewModal({
   onClose,
   onConfirm,
 }: OrderReviewModalProps) {
+  const [consumptionType, setConsumptionType] = useState<ConsumptionType | null>(null);
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);
-  const [methodError, setMethodError] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   const total = items.reduce((sum, item) => sum + calculateCartItemTotal(item), 0);
 
   const handleConfirmClick = () => {
-    if (!selectedMethod) {
-      setMethodError("Escolha como vai pagar no caixa para confirmar o pedido.");
+    if (!consumptionType) {
+      setValidationError("Informe se o pedido é para comer na hora ou para levar.");
       return;
     }
-    setMethodError(null);
-    onConfirm(selectedMethod);
+    if (!selectedMethod) {
+      setValidationError("Escolha como vai pagar no caixa para confirmar o pedido.");
+      return;
+    }
+    setValidationError(null);
+    onConfirm(selectedMethod, consumptionType);
   };
 
   return (
@@ -138,6 +170,40 @@ export function OrderReviewModal({
             </div>
           )}
 
+          {/* Consumption Type: Comer na hora vs Para levar */}
+          <div className="space-y-2.5">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-stone-500">
+              Onde vai consumir? *
+            </h3>
+            <div className="grid grid-cols-2 gap-3">
+              {CONSUMPTION_OPTIONS.map(({ type, label, description, icon: Icon }) => {
+                const active = consumptionType === type;
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => {
+                      setConsumptionType(type);
+                      setValidationError(null);
+                    }}
+                    className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 text-left transition ${
+                      active
+                        ? "border-purple-700 bg-purple-50 text-purple-950 shadow-xs"
+                        : "border-stone-200 hover:border-purple-300 bg-white text-stone-700"
+                    }`}
+                  >
+                    <Icon className="w-5 h-5 shrink-0" />
+                    <div>
+                      <p className="text-sm font-bold">{label}</p>
+                      <p className="text-[11px] text-stone-500">{description}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Customer chooses intended payment method for the cashier */}
           <div className="space-y-2.5">
             <h3 className="text-sm font-bold uppercase tracking-wider text-stone-500">
@@ -153,7 +219,7 @@ export function OrderReviewModal({
                     disabled={submitting}
                     onClick={() => {
                       setSelectedMethod(method);
-                      setMethodError(null);
+                      setValidationError(null);
                     }}
                     className={`h-20 rounded-2xl border-2 p-2.5 flex flex-col items-center justify-center gap-1.5 transition ${
                       active
@@ -179,9 +245,9 @@ export function OrderReviewModal({
             </div>
           </div>
 
-          {(methodError || error) && (
+          {(validationError || error) && (
             <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-sm text-rose-800 font-medium">
-              {methodError || error}
+              {validationError || error}
             </div>
           )}
         </div>

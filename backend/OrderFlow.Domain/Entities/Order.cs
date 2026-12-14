@@ -17,6 +17,7 @@ public class Order
     public OrderStatus Status { get; set; } = OrderStatus.Recebido;
     public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Pendente;
     public PaymentMethod? PaymentMethod { get; set; }
+    public ConsumptionType ConsumptionType { get; set; } = ConsumptionType.ComerNaHora;
     public decimal TotalAmount { get; set; }
     public string? CancellationReason { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;

@@ -69,6 +69,7 @@ public class OrderService
             Status = OrderStatus.Recebido,
             PaymentStatus = PaymentStatus.Pendente,
             PaymentMethod = request.PaymentMethod,
+            ConsumptionType = request.ConsumptionType,
             CreatedAt = now,
             UpdatedAt = now
         };
@@ -249,7 +250,7 @@ public class OrderService
 
         var offset = TimeSpan.FromMinutes(tzOffsetMinutes);
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine("Numero;DataHora;Mesa;Area;Cliente;Status;Pagamento;FormaPagamento;Total;Itens;Observacoes;MotivoCancelamento");
+        sb.AppendLine("Numero;DataHora;Mesa;Area;Cliente;TipoConsumo;Status;Pagamento;FormaPagamento;Total;Itens;Observacoes;MotivoCancelamento");
 
         foreach (var o in orders)
         {
@@ -262,12 +263,17 @@ public class OrderService
                 return $"{i.Quantity}x {i.ProductName}{customs}";
             }));
 
+            var consumoLabel = o.ConsumptionType == ConsumptionType.ParaLevar
+                ? "Para levar"
+                : "Comer na hora";
+
             sb.AppendLine(string.Join(";",
                 CsvEscape($"#{o.OrderNumber}"),
                 CsvEscape(localDate),
                 CsvEscape(o.TableName),
                 CsvEscape(o.TableArea.ToString()),
                 CsvEscape(o.CustomerName),
+                CsvEscape(consumoLabel),
                 CsvEscape(o.Status.ToString()),
                 CsvEscape(o.PaymentStatus.ToString()),
                 CsvEscape(o.PaymentMethod?.ToString() ?? ""),

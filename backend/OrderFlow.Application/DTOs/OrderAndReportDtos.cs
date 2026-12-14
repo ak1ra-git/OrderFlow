@@ -13,7 +13,8 @@ public record CreateOrderRequest(
     string CustomerName,
     string? Notes,
     IReadOnlyList<CreateOrderItemRequest> Items,
-    PaymentMethod? PaymentMethod = null);
+    PaymentMethod? PaymentMethod = null,
+    ConsumptionType ConsumptionType = ConsumptionType.ComerNaHora);
 
 public record UpdateOrderStatusRequest(OrderStatus Status);
 
@@ -54,6 +55,7 @@ public record OrderDto(
     OrderStatus Status,
     PaymentStatus PaymentStatus,
     PaymentMethod? PaymentMethod,
+    ConsumptionType ConsumptionType,
     decimal TotalAmount,
     string? CancellationReason,
     DateTimeOffset CreatedAt,

@@ -28,3 +28,9 @@ public enum PaymentMethod
     Debito = 3,
     Credito = 4
 }
+
+public enum ConsumptionType
+{
+    ComerNaHora = 1,
+    ParaLevar = 2
+}

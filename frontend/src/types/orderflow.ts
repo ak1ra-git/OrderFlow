@@ -11,6 +11,8 @@ export type PaymentStatus = "Pendente" | "Pago";
 
 export type PaymentMethod = "Pix" | "Dinheiro" | "Debito" | "Credito";
 
+export type ConsumptionType = "ComerNaHora" | "ParaLevar";
+
 export interface DiningTable {
   id: number;
   number: number;
@@ -99,6 +101,7 @@ export interface Order {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod?: PaymentMethod | null;
+  consumptionType: ConsumptionType;
   totalAmount: number;
   cancellationReason?: string | null;
   createdAt: string;
@@ -204,6 +207,7 @@ export interface CreateOrderPayload {
   customerName: string;
   notes: string | null;
   paymentMethod?: PaymentMethod | null;
+  consumptionType: ConsumptionType;
   items: {
     productId: string;
     quantity: number;

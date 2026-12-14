@@ -45,16 +45,32 @@ Acesse `http://localhost:3000`.
 dotnet test backend/OrderFlow.slnx
 ```
 
-## Deploy (Produção)
+## Deploy (Produção, Demo de Portfólio e Novos Clientes)
 
-- **Banco de Dados (Neon / PostgreSQL)**:
-  - Defina a variável de ambiente `DATABASE_URL` com a connection string `postgres://...` do Neon.
-- **Backend (Render / Railway via `backend/Dockerfile`)**:
-  - Variáveis recomendadas:
-    - `DATABASE_URL` — URL PostgreSQL do Neon
-    - `ADMIN_PASSWORD` — senha forte para o painel administrativo
-    - `JWT_SECRET` — segredo HMAC-SHA256 com 32+ caracteres
-    - `CORS_ORIGINS` — URL do frontend na Vercel (ex.: `https://orderflow.vercel.app`)
-- **Frontend (Vercel)**:
-  - Root directory: `frontend`
-  - Variável de ambiente: `NEXT_PUBLIC_API_URL` apontando para a URL pública do backend.
+O mesmo repositório serve múltiplas instâncias isoladas (por exemplo: **Mister M**, **Demo de Portfólio** e futuros clientes), bastando apontar cada instância para o seu próprio banco Neon e variáveis de ambiente:
+
+### Banco de Dados (Neon / PostgreSQL)
+- Crie um projeto/banco no Neon para cada cliente ou demo e copie a `DATABASE_URL` (`postgresql://...`).
+- As migrations (`InitialCreate`, `AddStoreSettings`, `AddOrderConsumptionType`) são aplicadas automaticamente na inicialização em produção.
+
+### Backend (Render / Railway via `backend/Dockerfile`)
+- **Root Directory:** `backend`
+- **Variáveis de ambiente obrigatórias em produção:**
+  - `ASPNETCORE_ENVIRONMENT` = `Production`
+  - `DATABASE_URL` = URL PostgreSQL do Neon daquela instância
+  - `ADMIN_PASSWORD` = senha forte diferente de `orderflow123`
+  - `JWT_SECRET` = segredo HMAC-SHA256 com 32+ caracteres
+  - `CORS_ORIGINS` = URL do frontend correspondente (ex.: `https://misterm.vercel.app`)
+  - `DEFAULT_STORE_NAME` *(opcional)* = nome inicial da loja (ex.: `Mister M` ou `OrderFlow Demo`) — também editável a qualquer momento em `/admin` → **Cardápio & Mesas** → **Loja & Backup**.
+
+### Frontend (Vercel / Cloudflare Pages)
+- **Root Directory:** `frontend`
+- **Variável obrigatória:**
+  - `NEXT_PUBLIC_API_URL` = URL pública da API correspondente (sem `/` no final)
+- **Para instância de Demonstração (Portfólio):**
+  - Crie um segundo projeto na Vercel e segundo serviço no Render + Neon exclusivo da demo.
+  - Adicione na Vercel da demo:
+    - `NEXT_PUBLIC_DEMO_MODE` = `true`
+    - `NEXT_PUBLIC_DEMO_ADMIN_PASSWORD` = senha de teste configurada no `ADMIN_PASSWORD` do Render da demo (ex.: `demo1234`)
+  - Na instância real de um cliente (ex.: Mister M), **não** defina `NEXT_PUBLIC_DEMO_MODE`.
+

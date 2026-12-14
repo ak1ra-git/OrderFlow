@@ -11,6 +11,7 @@ import { Order, OrderStatus } from "@/types/orderflow";
 import { formatBRL, formatTime } from "@/lib/format";
 import {
   AreaBadge,
+  ConsumptionBadge,
   OrderStatusBadge,
   PAYMENT_METHOD_LABELS,
   PaymentStatusBadge,
@@ -56,6 +57,7 @@ export function OrderCard({
               {order.tableName}
             </span>
             <AreaBadge area={order.tableArea} />
+            <ConsumptionBadge type={order.consumptionType} />
           </div>
           <p className="text-sm text-stone-700">
             Cliente: <strong className="text-stone-900">{order.customerName}</strong>

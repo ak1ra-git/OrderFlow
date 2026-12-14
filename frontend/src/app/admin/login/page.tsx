@@ -8,6 +8,9 @@ import { ApiError, authApi } from "@/services/api";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+  const demoPassword =
+    process.env.NEXT_PUBLIC_DEMO_ADMIN_PASSWORD || "demo1234";
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +88,22 @@ export default function AdminLoginPage() {
             {loading ? "Entrando..." : "Entrar no Painel"}
           </button>
         </form>
+
+        {isDemoMode && (
+          <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 space-y-2 text-xs text-amber-950">
+            <p className="font-bold">Ambiente de Demonstração (Portfólio)</p>
+            <p>
+              Senha de teste: <code className="font-mono font-bold">{demoPassword}</code>
+            </p>
+            <button
+              type="button"
+              onClick={() => setPassword(demoPassword)}
+              className="px-3 py-1.5 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold transition"
+            >
+              Preencher senha da demo
+            </button>
+          </div>
+        )}
       </div>
     </main>
   );

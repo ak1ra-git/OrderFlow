@@ -40,6 +40,7 @@ internal static class OrderMapper
             order.Status,
             order.PaymentStatus,
             order.PaymentMethod,
+            order.ConsumptionType,
             order.TotalAmount,
             order.CancellationReason,
             order.CreatedAt,
