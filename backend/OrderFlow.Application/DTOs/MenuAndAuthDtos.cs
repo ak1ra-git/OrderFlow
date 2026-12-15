@@ -4,6 +4,8 @@ namespace OrderFlow.Application.DTOs;
 
 public record AdminLoginRequest(string Password);
 
+public record ChangeAdminPasswordRequest(string CurrentPassword, string NewPassword);
+
 public record AdminLoginResponse(string Token, DateTimeOffset ExpiresAt);
 
 public record TableDto(int Id, int Number, string Name, TableArea Area, bool IsActive);

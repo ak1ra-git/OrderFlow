@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import {
   Download,
   Edit2,
+  Eye,
+  EyeOff,
   FolderPlus,
+  KeyRound,
   Layers,
   MapPin,
   Plus,
@@ -20,6 +23,7 @@ import { TableQrModal } from "@/components/TableQrModal";
 import {
   adminApi,
   ApiError,
+  authApi,
   publicApi,
   UpsertCategoryPayload,
   UpsertCustomizationGroupPayload,
@@ -69,6 +73,13 @@ export function MenuConfigPanel({
   const [savingStore, setSavingStore] = useState(false);
   const [storeSavedMsg, setStoreSavedMsg] = useState<string | null>(null);
   const [backingUp, setBackingUp] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSavedMsg, setPasswordSavedMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -729,6 +740,147 @@ export function MenuConfigPanel({
               </button>
             </div>
           </div>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setPasswordError(null);
+              setPasswordSavedMsg(null);
+
+              if (!currentPassword) {
+                setPasswordError("Informe a senha atual.");
+                return;
+              }
+              if (newPassword.trim().length === 0 || newPassword.length < 6) {
+                setPasswordError("A nova senha deve ter pelo menos 6 caracteres.");
+                return;
+              }
+              if (newPassword !== confirmPassword) {
+                setPasswordError("A confirmação da nova senha não confere.");
+                return;
+              }
+
+              setSavingPassword(true);
+              try {
+                await authApi.changePassword(currentPassword, newPassword);
+                setCurrentPassword("");
+                setNewPassword("");
+                setConfirmPassword("");
+                setShowPasswords(false);
+                setPasswordSavedMsg(
+                  "Senha administrativa alterada com sucesso! Use a nova senha no próximo login."
+                );
+              } catch (err) {
+                setPasswordError(
+                  err instanceof ApiError ? err.message : "Erro ao alterar a senha."
+                );
+              } finally {
+                setSavingPassword(false);
+              }
+            }}
+            className="lg:col-span-2 bg-white rounded-3xl border border-stone-200 p-6 space-y-4"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-bold text-stone-900 flex items-center gap-2">
+                  <KeyRound className="w-5 h-5 text-purple-700" />
+                  Segurança • Alterar Senha do Admin
+                </h3>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Troque a senha de acesso ao painel administrativo diretamente por aqui, sem precisar mexer em configurações de servidor.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPasswords((v) => !v)}
+                className="px-3 py-1.5 rounded-xl border border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-50 inline-flex items-center gap-1.5"
+              >
+                {showPasswords ? (
+                  <>
+                    <EyeOff className="w-3.5 h-3.5" />
+                    Ocultar senhas
+                  </>
+                ) : (
+                  <>
+                    <Eye className="w-3.5 h-3.5" />
+                    Mostrar senhas
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  Senha atual *
+                </label>
+                <input
+                  type={showPasswords ? "text" : "password"}
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  autoComplete="current-password"
+                  placeholder="Digite a senha atual"
+                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  Nova senha * (mín. 6 caracteres)
+                </label>
+                <input
+                  type={showPasswords ? "text" : "password"}
+                  required
+                  minLength={6}
+                  maxLength={100}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  autoComplete="new-password"
+                  placeholder="Digite a nova senha"
+                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  Confirmar nova senha *
+                </label>
+                <input
+                  type={showPasswords ? "text" : "password"}
+                  required
+                  minLength={6}
+                  maxLength={100}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  autoComplete="new-password"
+                  placeholder="Repita a nova senha"
+                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm"
+                />
+              </div>
+            </div>
+
+            {passwordError && (
+              <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
+                {passwordError}
+              </div>
+            )}
+
+            {passwordSavedMsg && (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs font-semibold text-emerald-800">
+                {passwordSavedMsg}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={savingPassword}
+              className="h-11 px-5 rounded-2xl bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white text-sm font-bold inline-flex items-center gap-2"
+            >
+              <KeyRound className="w-4 h-4" />
+              {savingPassword ? "Alterando senha..." : "Atualizar Senha do Admin"}
+            </button>
+          </form>
         </div>
       )}
 

@@ -20,9 +20,24 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     [AllowAnonymous]
     [EnableRateLimiting("AdminLogin")]
-    public ActionResult<AdminLoginResponse> Login([FromBody] AdminLoginRequest request)
+    public async Task<ActionResult<AdminLoginResponse>> Login(
+        [FromBody] AdminLoginRequest request,
+        CancellationToken ct)
     {
-        var response = _authService.Login(request.Password);
+        var response = await _authService.LoginAsync(request.Password, ct);
+        return Ok(response);
+    }
+
+    [HttpPost("change-password")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<AdminLoginResponse>> ChangePassword(
+        [FromBody] ChangeAdminPasswordRequest request,
+        CancellationToken ct)
+    {
+        var response = await _authService.ChangePasswordAsync(
+            request.CurrentPassword,
+            request.NewPassword,
+            ct);
         return Ok(response);
     }
 

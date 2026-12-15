@@ -408,6 +408,10 @@ namespace OrderFlow.Infrastructure.Persistence.Migrations
                     b.Property<int>("Id")
                         .HasColumnType("integer");
 
+                    b.Property<string>("AdminPasswordHash")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
                     b.Property<bool>("IsAcceptingOrders")
                         .HasColumnType("boolean");
 

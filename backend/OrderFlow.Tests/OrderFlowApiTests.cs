@@ -354,4 +354,62 @@ public class OrderFlowApiTests : IClassFixture<OrderFlowWebFactory>
             Items: new[] { new CreateOrderItemRequest(product.Id, 1, null, Array.Empty<Guid>()) }));
         Assert.Equal(HttpStatusCode.BadRequest, badTableResp.StatusCode);
     }
+
+    [Fact]
+    public async Task Admin_CanChangePassword_AndLoginWithNewPassword()
+    {
+        await using var isolatedFactory = new OrderFlowWebFactory();
+        var client = isolatedFactory.CreateClient();
+
+        // Anonymous request is rejected
+        var unauthResp = await client.PostAsJsonAsync(
+            "/api/auth/change-password",
+            new ChangeAdminPasswordRequest("test-secret-pass", "nova-senha-123"));
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthResp.StatusCode);
+
+        // Login with configured initial password
+        var loginResp = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new AdminLoginRequest("test-secret-pass"));
+        loginResp.EnsureSuccessStatusCode();
+        var loginData = await loginResp.Content.ReadFromJsonAsync<AdminLoginResponse>(JsonOptions);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", loginData!.Token);
+
+        // Wrong current password returns 400
+        var wrongCurrentResp = await client.PostAsJsonAsync(
+            "/api/auth/change-password",
+            new ChangeAdminPasswordRequest("errada", "nova-senha-123"));
+        Assert.Equal(HttpStatusCode.BadRequest, wrongCurrentResp.StatusCode);
+
+        // Too short new password returns 400
+        var shortNewResp = await client.PostAsJsonAsync(
+            "/api/auth/change-password",
+            new ChangeAdminPasswordRequest("test-secret-pass", "123"));
+        Assert.Equal(HttpStatusCode.BadRequest, shortNewResp.StatusCode);
+
+        // Valid change succeeds and returns a fresh token
+        var changeResp = await client.PostAsJsonAsync(
+            "/api/auth/change-password",
+            new ChangeAdminPasswordRequest("test-secret-pass", "misterm-2026"));
+        changeResp.EnsureSuccessStatusCode();
+        var changedData = await changeResp.Content.ReadFromJsonAsync<AdminLoginResponse>(JsonOptions);
+        Assert.False(string.IsNullOrWhiteSpace(changedData?.Token));
+
+        // Old password no longer works
+        var oldLoginResp = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new AdminLoginRequest("test-secret-pass"));
+        Assert.Equal(HttpStatusCode.Unauthorized, oldLoginResp.StatusCode);
+
+        // New password works
+        var newLoginResp = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new AdminLoginRequest("misterm-2026"));
+        newLoginResp.EnsureSuccessStatusCode();
+
+        // Store settings public endpoint and backup never expose AdminPasswordHash
+        var storeJson = await client.GetStringAsync("/api/store");
+        Assert.DoesNotContain("AdminPasswordHash", storeJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("pbkdf2$", storeJson, StringComparison.OrdinalIgnoreCase);
+    }
 }

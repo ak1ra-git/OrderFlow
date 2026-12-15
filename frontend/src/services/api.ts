@@ -109,6 +109,15 @@ export const authApi = {
     setAdminToken(res.token);
     return res;
   },
+  changePassword: async (currentPassword: string, newPassword: string) => {
+    const res = await request<{ token: string; expiresAt: string }>("/api/auth/change-password", {
+      method: "POST",
+      auth: true,
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    setAdminToken(res.token);
+    return res;
+  },
   me: () => request<{ authenticated: boolean; role: string }>("/api/auth/me", { auth: true }),
 };
 

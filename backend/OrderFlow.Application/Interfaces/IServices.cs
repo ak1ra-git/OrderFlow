@@ -10,5 +10,9 @@ public interface IOrderRealtimeNotifier
 
 public interface IAdminAuthService
 {
-    AdminLoginResponse Login(string password);
+    Task<AdminLoginResponse> LoginAsync(string password, CancellationToken ct = default);
+    Task<AdminLoginResponse> ChangePasswordAsync(
+        string currentPassword,
+        string newPassword,
+        CancellationToken ct = default);
 }
