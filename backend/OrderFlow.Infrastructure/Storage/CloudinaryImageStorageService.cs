@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrderFlow.Application.DTOs;
 using OrderFlow.Application.Interfaces;
@@ -31,21 +32,36 @@ public class CloudinaryOptions
             return;
         }
 
-        if (!Uri.TryCreate(cloudinaryUrl.Trim(), UriKind.Absolute, out var uri) ||
-            !string.Equals(uri.Scheme, "cloudinary", StringComparison.OrdinalIgnoreCase))
+        var raw = cloudinaryUrl.Trim().Trim('"', '\'');
+        if (raw.StartsWith("CLOUDINARY_URL=", StringComparison.OrdinalIgnoreCase))
+        {
+            raw = raw["CLOUDINARY_URL=".Length..].Trim().Trim('"', '\'');
+        }
+
+        const string prefix = "cloudinary://";
+        if (!raw.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
 
-        var userInfo = uri.UserInfo.Split(':', 2);
-        if (userInfo.Length != 2 || string.IsNullOrWhiteSpace(uri.Host))
+        var remainder = raw[prefix.Length..].TrimEnd('/');
+        var atIndex = remainder.LastIndexOf('@');
+        if (atIndex <= 0 || atIndex >= remainder.Length - 1)
         {
             return;
         }
 
-        ApiKey = Uri.UnescapeDataString(userInfo[0]);
-        ApiSecret = Uri.UnescapeDataString(userInfo[1]);
-        CloudName = uri.Host;
+        var credentials = remainder[..atIndex];
+        var cloudName = remainder[(atIndex + 1)..].Trim();
+        var colonIndex = credentials.IndexOf(':');
+        if (colonIndex <= 0 || colonIndex >= credentials.Length - 1 || string.IsNullOrWhiteSpace(cloudName))
+        {
+            return;
+        }
+
+        ApiKey = Uri.UnescapeDataString(credentials[..colonIndex].Trim());
+        ApiSecret = Uri.UnescapeDataString(credentials[(colonIndex + 1)..].Trim());
+        CloudName = cloudName;
     }
 }
 
@@ -63,11 +79,16 @@ public class CloudinaryImageStorageService : IImageStorageService
 
     private readonly HttpClient _httpClient;
     private readonly CloudinaryOptions _options;
+    private readonly ILogger<CloudinaryImageStorageService> _logger;
 
-    public CloudinaryImageStorageService(HttpClient httpClient, IOptions<CloudinaryOptions> options)
+    public CloudinaryImageStorageService(
+        HttpClient httpClient,
+        IOptions<CloudinaryOptions> options,
+        ILogger<CloudinaryImageStorageService> logger)
     {
         _httpClient = httpClient;
         _options = options.Value;
+        _logger = logger;
     }
 
     public async Task<ImageUploadResultDto> UploadProductImageAsync(
@@ -109,7 +130,7 @@ public class CloudinaryImageStorageService : IImageStorageService
 
         if (_options.IsConfigured)
         {
-            return await UploadToCloudinaryAsync(bytes, fileName, detectedExtension, contentType, ct);
+            return await UploadToCloudinaryAsync(bytes, detectedExtension, contentType, ct);
         }
 
         if (_options.IsCloudHosted)
@@ -124,7 +145,6 @@ public class CloudinaryImageStorageService : IImageStorageService
 
     private async Task<ImageUploadResultDto> UploadToCloudinaryAsync(
         byte[] bytes,
-        string originalFileName,
         string extension,
         string contentType,
         CancellationToken ct)
@@ -132,6 +152,14 @@ public class CloudinaryImageStorageService : IImageStorageService
         var cloudName = _options.CloudName!.Trim();
         var apiKey = _options.ApiKey!.Trim();
         var apiSecret = _options.ApiSecret!.Trim();
+
+        if (apiSecret.Contains('*') || apiSecret.Contains('<') || cloudName.Contains('<'))
+        {
+            throw new DomainException(
+                "A CLOUDINARY_URL parece conter um placeholder ou asteriscos (***). No Cloudinary, revele o API Secret (ícone de olho) antes de copiar.",
+                400);
+        }
+
         var folder = string.IsNullOrWhiteSpace(_options.Folder) ? "orderflow/products" : _options.Folder.Trim();
         var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
 
@@ -139,9 +167,7 @@ public class CloudinaryImageStorageService : IImageStorageService
         var signatureBytes = SHA1.HashData(Encoding.UTF8.GetBytes(paramsToSign));
         var signature = Convert.ToHexStringLower(signatureBytes);
 
-        var safeName = string.IsNullOrWhiteSpace(originalFileName)
-            ? $"produto{extension}"
-            : $"{Path.GetFileNameWithoutExtension(originalFileName)}{extension}";
+        var safeName = $"produto{extension}";
 
         using var form = new MultipartFormDataContent();
         var fileContent = new ByteArrayContent(bytes);
@@ -159,8 +185,19 @@ public class CloudinaryImageStorageService : IImageStorageService
 
         if (!response.IsSuccessStatusCode)
         {
+            var detail = ExtractCloudinaryErrorMessage(json);
+            _logger.LogWarning(
+                "Cloudinary upload falhou. Status={StatusCode}, Cloud={CloudName}, Detail={Detail}",
+                (int)response.StatusCode,
+                cloudName,
+                detail);
+
+            var detailText = string.IsNullOrWhiteSpace(detail)
+                ? $"HTTP {(int)response.StatusCode}"
+                : $"HTTP {(int)response.StatusCode}: {detail}";
+
             throw new DomainException(
-                "Não foi possível enviar a imagem para o Cloudinary. Verifique a configuração de CLOUDINARY_URL.",
+                $"Não foi possível enviar a imagem para o Cloudinary ({detailText}). Verifique a variável CLOUDINARY_URL no Render.",
                 502);
         }
 
@@ -235,4 +272,28 @@ public class CloudinaryImageStorageService : IImageStorageService
         ".webp" => "image/webp",
         _ => "application/octet-stream"
     };
+
+    private static string? ExtractCloudinaryErrorMessage(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("error", out var errorObj) &&
+                errorObj.TryGetProperty("message", out var msgProp))
+            {
+                return msgProp.GetString();
+            }
+        }
+        catch (JsonException)
+        {
+            // Ignore invalid JSON body
+        }
+
+        return null;
+    }
 }

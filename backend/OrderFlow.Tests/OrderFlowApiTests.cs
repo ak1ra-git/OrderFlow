@@ -470,9 +470,9 @@ public class OrderFlowApiTests : IClassFixture<OrderFlowWebFactory>
         var fetchedBytes = await fetchedResp.Content.ReadAsByteArrayAsync();
         Assert.Equal(pngBytes, fetchedBytes);
 
-        // Verify CLOUDINARY_URL parsing
+        // Verify CLOUDINARY_URL parsing (raw and with CLOUDINARY_URL= prefix)
         var cloudinaryOpts = new OrderFlow.Infrastructure.Storage.CloudinaryOptions();
-        cloudinaryOpts.ApplyCloudinaryUrl("cloudinary://123456789:super_secret@misterm_cloud");
+        cloudinaryOpts.ApplyCloudinaryUrl("CLOUDINARY_URL=\"cloudinary://123456789:super_secret@misterm_cloud\"");
         Assert.True(cloudinaryOpts.IsConfigured);
         Assert.Equal("123456789", cloudinaryOpts.ApiKey);
         Assert.Equal("super_secret", cloudinaryOpts.ApiSecret);
