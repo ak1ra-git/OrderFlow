@@ -14,6 +14,7 @@ namespace OrderFlow.Tests;
 public class OrderFlowWebFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"orderflow_test_{Guid.NewGuid():N}.db");
+    private readonly string _uploadsDir = Path.Combine(Path.GetTempPath(), $"orderflow_uploads_{Guid.NewGuid():N}");
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -25,7 +26,8 @@ public class OrderFlowWebFactory : WebApplicationFactory<Program>, IAsyncLifetim
                 ["Database:Provider"] = "Sqlite",
                 ["Database:SqliteConnection"] = $"Data Source={_dbPath}",
                 ["AdminAuth:Password"] = "test-secret-pass",
-                ["AdminAuth:JwtSecret"] = "OrderFlow-Integration-Test-Jwt-Secret-Key-123456!"
+                ["AdminAuth:JwtSecret"] = "OrderFlow-Integration-Test-Jwt-Secret-Key-123456!",
+                ["Cloudinary:LocalFallbackDirectory"] = _uploadsDir
             });
         });
     }
@@ -38,6 +40,10 @@ public class OrderFlowWebFactory : WebApplicationFactory<Program>, IAsyncLifetim
         if (File.Exists(_dbPath))
         {
             try { File.Delete(_dbPath); } catch { /* ignore locked file on Windows */ }
+        }
+        if (Directory.Exists(_uploadsDir))
+        {
+            try { Directory.Delete(_uploadsDir, recursive: true); } catch { /* ignore cleanup error */ }
         }
     }
 }
@@ -411,5 +417,65 @@ public class OrderFlowApiTests : IClassFixture<OrderFlowWebFactory>
         var storeJson = await client.GetStringAsync("/api/store");
         Assert.DoesNotContain("AdminPasswordHash", storeJson, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("pbkdf2$", storeJson, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Admin_CanUploadValidProductImage_AndRejectsInvalidFile()
+    {
+        var publicClient = _factory.CreateClient();
+        var pngBytes = new byte[]
+        {
+            0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+            0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52
+        };
+
+        // Anonymous upload is rejected
+        using (var anonForm = new MultipartFormDataContent())
+        {
+            var content = new ByteArrayContent(pngBytes);
+            content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+            anonForm.Add(content, "file", "morango.png");
+            var anonResp = await publicClient.PostAsync("/api/admin/uploads/image", anonForm);
+            Assert.Equal(HttpStatusCode.Unauthorized, anonResp.StatusCode);
+        }
+
+        var adminClient = await CreateAdminClientAsync();
+
+        // Spoofed/invalid bytes rejected with 400
+        using (var invalidForm = new MultipartFormDataContent())
+        {
+            var fakeContent = new ByteArrayContent("<script>alert(1)</script>"u8.ToArray());
+            fakeContent.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+            invalidForm.Add(fakeContent, "file", "fake.png");
+            var invalidResp = await adminClient.PostAsync("/api/admin/uploads/image", invalidForm);
+            Assert.Equal(HttpStatusCode.BadRequest, invalidResp.StatusCode);
+        }
+
+        // Valid PNG succeeds and is retrievable via static upload path
+        using var validForm = new MultipartFormDataContent();
+        var validContent = new ByteArrayContent(pngBytes);
+        validContent.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        validForm.Add(validContent, "file", "morango.png");
+
+        var uploadResp = await adminClient.PostAsync("/api/admin/uploads/image", validForm);
+        uploadResp.EnsureSuccessStatusCode();
+        var result = await uploadResp.Content.ReadFromJsonAsync<ImageUploadResultDto>(JsonOptions);
+        Assert.NotNull(result);
+        Assert.Equal("local", result!.Storage);
+        Assert.Contains("/uploads/products/", result.Url);
+
+        var uri = new Uri(result.Url);
+        var fetchedResp = await publicClient.GetAsync(uri.AbsolutePath);
+        fetchedResp.EnsureSuccessStatusCode();
+        var fetchedBytes = await fetchedResp.Content.ReadAsByteArrayAsync();
+        Assert.Equal(pngBytes, fetchedBytes);
+
+        // Verify CLOUDINARY_URL parsing
+        var cloudinaryOpts = new OrderFlow.Infrastructure.Storage.CloudinaryOptions();
+        cloudinaryOpts.ApplyCloudinaryUrl("cloudinary://123456789:super_secret@misterm_cloud");
+        Assert.True(cloudinaryOpts.IsConfigured);
+        Assert.Equal("123456789", cloudinaryOpts.ApiKey);
+        Assert.Equal("super_secret", cloudinaryOpts.ApiSecret);
+        Assert.Equal("misterm_cloud", cloudinaryOpts.CloudName);
     }
 }

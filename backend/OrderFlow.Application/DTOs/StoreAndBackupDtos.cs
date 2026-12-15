@@ -11,6 +11,10 @@ public record UpdateStoreSettingsRequest(
     string? Subtitle,
     bool IsAcceptingOrders);
 
+public record ImageUploadResultDto(
+    string Url,
+    string Storage);
+
 public record OrderFlowBackupDto(
     DateTimeOffset ExportedAt,
     StoreSettingsDto StoreSettings,

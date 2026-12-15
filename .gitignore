@@ -6,6 +6,7 @@ obj/
 *.db
 *.db-shm
 *.db-wal
+backend/OrderFlow.API/wwwroot/uploads/
 
 # Node / Next.js
 node_modules/

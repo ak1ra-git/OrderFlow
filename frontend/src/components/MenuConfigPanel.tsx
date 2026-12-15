@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Download,
   Edit2,
   Eye,
   EyeOff,
   FolderPlus,
+  ImagePlus,
   KeyRound,
   Layers,
+  Loader2,
   MapPin,
   Plus,
   Printer,
@@ -16,10 +18,12 @@ import {
   SlidersHorizontal,
   Store,
   Trash2,
+  Upload,
   UtensilsCrossed,
   X,
 } from "lucide-react";
 import { TableQrModal } from "@/components/TableQrModal";
+import { compressProductImage } from "@/lib/imageCompression";
 import {
   adminApi,
   ApiError,
@@ -1227,7 +1231,30 @@ function ProductFormModal({
     initial?.customizationGroups.map((g) => g.id) ?? []
   );
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadSuccessMsg, setUploadSuccessMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleImageFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setUploadingImage(true);
+    setUploadSuccessMsg(null);
+    setError(null);
+    try {
+      const compressed = await compressProductImage(file);
+      const res = await adminApi.uploadProductImage(compressed);
+      setImageUrl(res.url);
+      setUploadSuccessMsg("Foto enviada! Clique em Salvar Produto para confirmar.");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Erro ao enviar imagem.");
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   const toggleGroup = (id: string) => {
     setSelectedGroups((prev) =>
@@ -1354,31 +1381,105 @@ function ProductFormModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">
-              Imagem (selecione um ícone ou informe uma URL)
+            <label className="block text-xs font-semibold text-stone-700 mb-2">
+              Foto do produto
             </label>
-            <div className="flex flex-wrap gap-1.5 mb-2">
-              {PRESET_IMAGES.map((preset) => (
-                <button
-                  key={preset.url}
-                  type="button"
-                  onClick={() => setImageUrl(preset.url)}
-                  className={`px-2.5 py-1 rounded-lg text-xs border ${
-                    imageUrl === preset.url
-                      ? "bg-purple-50 border-purple-500 text-purple-900 font-semibold"
-                      : "bg-stone-50 border-stone-200 text-stone-600"
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              ))}
+
+            <div className="rounded-2xl border border-stone-200 bg-stone-50 p-3.5 space-y-3">
+              <div className="flex items-center gap-3.5">
+                <ProductImage
+                  src={imageUrl.trim() || null}
+                  alt={name || "Pré-visualização"}
+                  className="w-20 h-20 rounded-2xl border border-stone-200 shrink-0"
+                />
+
+                <div className="flex-1 min-w-0 space-y-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    onChange={handleImageFileSelected}
+                    className="hidden"
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={uploadingImage}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                    >
+                      {uploadingImage ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          Enviando foto...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-3.5 h-3.5" />
+                          Enviar foto do celular / PC
+                        </>
+                      )}
+                    </button>
+                    {imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setImageUrl("");
+                          setUploadSuccessMsg(null);
+                        }}
+                        className="px-3 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 text-xs font-semibold"
+                      >
+                        Limpar
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-stone-500 flex items-center gap-1">
+                    <ImagePlus className="w-3.5 h-3.5 shrink-0" />
+                    JPG, PNG ou WebP (otimizada automaticamente antes do envio).
+                  </p>
+                </div>
+              </div>
+
+              {uploadSuccessMsg && (
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-800">
+                  {uploadSuccessMsg}
+                </div>
+              )}
+
+              <div>
+                <p className="text-[11px] font-semibold text-stone-600 mb-1.5">
+                  Ou escolha um ícone pronto / cole uma URL:
+                </p>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {PRESET_IMAGES.map((preset) => (
+                    <button
+                      key={preset.url}
+                      type="button"
+                      onClick={() => {
+                        setImageUrl(preset.url);
+                        setUploadSuccessMsg(null);
+                      }}
+                      className={`px-2.5 py-1 rounded-lg text-xs border ${
+                        imageUrl === preset.url
+                          ? "bg-purple-50 border-purple-500 text-purple-900 font-semibold"
+                          : "bg-white border-stone-200 text-stone-600"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  value={imageUrl}
+                  onChange={(e) => {
+                    setImageUrl(e.target.value);
+                    setUploadSuccessMsg(null);
+                  }}
+                  placeholder="/images/products/acai.svg ou https://..."
+                  className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm"
+                />
+              </div>
             </div>
-            <input
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="/images/products/acai.svg ou https://..."
-              className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
-            />
           </div>
 
           <div className="grid grid-cols-2 gap-3 items-center">

@@ -16,3 +16,13 @@ public interface IAdminAuthService
         string newPassword,
         CancellationToken ct = default);
 }
+
+public interface IImageStorageService
+{
+    Task<ImageUploadResultDto> UploadProductImageAsync(
+        Stream fileStream,
+        string fileName,
+        string contentType,
+        long length,
+        CancellationToken ct = default);
+}

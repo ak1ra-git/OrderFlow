@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using OrderFlow.API.Hubs;
@@ -17,6 +18,7 @@ using OrderFlow.Application.Interfaces;
 using OrderFlow.Infrastructure;
 using OrderFlow.Infrastructure.Auth;
 using OrderFlow.Infrastructure.Persistence;
+using OrderFlow.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,6 +37,18 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddHttpClient<IImageStorageService, CloudinaryImageStorageService>();
+builder.Services.PostConfigure<CloudinaryOptions>(options =>
+{
+    if (string.IsNullOrWhiteSpace(options.LocalFallbackDirectory))
+    {
+        options.LocalFallbackDirectory = Path.Combine(
+            builder.Environment.ContentRootPath,
+            "wwwroot",
+            "uploads",
+            "products");
+    }
+});
 
 builder.Services.AddScoped<IOrderRealtimeNotifier, SignalROrderRealtimeNotifier>();
 
@@ -191,6 +205,17 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("OrderFlowCors");
+
+var cloudinaryOpts = app.Services.GetRequiredService<IOptions<CloudinaryOptions>>().Value;
+if (!cloudinaryOpts.IsCloudHosted && !string.IsNullOrWhiteSpace(cloudinaryOpts.LocalFallbackDirectory))
+{
+    Directory.CreateDirectory(cloudinaryOpts.LocalFallbackDirectory);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(cloudinaryOpts.LocalFallbackDirectory),
+        RequestPath = "/uploads/products"
+    });
+}
 
 app.UseRateLimiter();
 

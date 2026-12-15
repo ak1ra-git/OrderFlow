@@ -51,7 +51,7 @@ async function request<T>(
   const { auth = false, headers, ...rest } = options;
   const reqHeaders = new Headers(headers);
 
-  if (!reqHeaders.has("Content-Type") && rest.body) {
+  if (!reqHeaders.has("Content-Type") && rest.body && !(rest.body instanceof FormData)) {
     reqHeaders.set("Content-Type", "application/json");
   }
 
@@ -225,6 +225,15 @@ export const adminApi = {
       auth: true,
       body: JSON.stringify(payload),
     }),
+  uploadProductImage: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<{ url: string; storage: string }>("/api/admin/uploads/image", {
+      method: "POST",
+      auth: true,
+      body: form,
+    });
+  },
   downloadBackupJson: () =>
     downloadAuthenticatedFile("/api/admin/backup/export", "orderflow-backup.json"),
   downloadOrdersCsv: (filters: OrdersFilter = {}) => {
