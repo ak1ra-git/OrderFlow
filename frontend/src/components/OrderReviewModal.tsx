@@ -240,7 +240,7 @@ export function OrderReviewModal({
             <div>
               <p className="font-semibold text-stone-900">Importante</p>
               <p className="mt-0.5">
-                Após confirmar, o pedido não poderá ser alterado pelo tablet. O pagamento será realizado presencialmente no caixa.
+                Após confirmar, o pedido não poderá ser alterado pelo celular. O pagamento será realizado presencialmente no caixa.
               </p>
             </div>
           </div>

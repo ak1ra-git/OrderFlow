@@ -633,7 +633,7 @@ export function MenuConfigPanel({
                 Identidade e Atendimento da Loja
               </h3>
               <p className="text-xs text-stone-500 mt-0.5">
-                Personalize o nome exibido nos tablets e pause ou reative novos pedidos a qualquer momento.
+                Personalize o nome exibido no cardápio digital e pause ou reative novos pedidos a qualquer momento.
               </p>
             </div>
 
@@ -662,14 +662,21 @@ export function MenuConfigPanel({
               />
             </div>
 
-            <label className="flex items-center gap-2.5 text-sm font-medium text-stone-800 pt-1 cursor-pointer">
+            <label className="flex items-start gap-2.5 pt-1 cursor-pointer">
               <input
                 type="checkbox"
                 checked={isAcceptingOrders}
                 onChange={(e) => setIsAcceptingOrders(e.target.checked)}
-                className="w-4 h-4 accent-purple-700"
+                className="w-4 h-4 mt-0.5 accent-purple-700"
               />
-              Recebendo pedidos pelo tablet do cliente
+              <span>
+                <span className="block text-sm font-semibold text-stone-800">
+                  Loja aberta (aceitando novos pedidos)
+                </span>
+                <span className="block text-xs text-stone-500">
+                  Desmarque para pausar temporariamente os pedidos pelo cardápio digital / QR Code.
+                </span>
+              </span>
             </label>
 
             {storeSavedMsg && (

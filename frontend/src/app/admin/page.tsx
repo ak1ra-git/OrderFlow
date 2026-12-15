@@ -588,7 +588,7 @@ export default function AdminDashboardPage() {
                   Nenhum pedido na fila no momento
                 </p>
                 <p className="text-sm text-stone-500">
-                  Novos pedidos feitos no tablet do cliente aparecerão aqui automaticamente em tempo real.
+                  Novos pedidos feitos pelo celular do cliente aparecerão aqui automaticamente em tempo real.
                 </p>
               </div>
             ) : (

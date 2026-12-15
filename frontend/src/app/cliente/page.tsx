@@ -369,7 +369,7 @@ function CustomerPageContent() {
 
           {storeSettings && !storeSettings.isAcceptingOrders && (
             <div className="rounded-2xl bg-amber-50 border border-amber-300 px-5 py-4 text-sm font-semibold text-amber-950">
-              No momento os pedidos pelo tablet estão pausados. Caso precise de atendimento, chame um atendente no balcão.
+              No momento os pedidos pelo cardápio digital estão pausados. Caso precise de atendimento, chame um atendente no balcão.
             </div>
           )}
 

@@ -88,7 +88,7 @@ export default function HomePage() {
               </div>
               <div>
                 <span className="text-xs font-bold uppercase tracking-wider text-red-700">
-                  Tablet 1 • Autoatendimento
+                  Cliente • Cardápio Digital
                 </span>
                 <h3 className="text-2xl font-extrabold text-stone-900 mt-1">
                   Sou Cliente
@@ -115,7 +115,7 @@ export default function HomePage() {
               <div>
                 <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-amber-400">
                   <Lock className="w-3.5 h-3.5" />
-                  Tablet 2 • Protegido por senha
+                  Painel da Loja • Protegido por senha
                 </span>
                 <h3 className="text-2xl font-extrabold mt-1">
                   Administrador

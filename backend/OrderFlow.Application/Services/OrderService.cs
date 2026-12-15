@@ -26,7 +26,7 @@ public class OrderService
         if (storeSettings is { IsAcceptingOrders: false })
         {
             throw new DomainException(
-                "No momento não estamos recebendo novos pedidos pelo tablet. Fale com o atendente.",
+                "No momento os pedidos pelo cardápio digital estão pausados. Fale com o atendente.",
                 409);
         }
 
