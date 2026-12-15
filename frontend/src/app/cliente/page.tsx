@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
   MapPin,
+  QrCode,
   Search,
   ShoppingBag,
   Sparkles,
@@ -33,6 +35,27 @@ import { AreaBadge, PAYMENT_METHOD_LABELS } from "@/components/StatusBadge";
 type CustomerStep = "identify" | "menu" | "confirmed";
 
 export default function CustomerPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen flex items-center justify-center p-6">
+          <p className="font-semibold text-stone-600">Carregando cardápio...</p>
+        </main>
+      }
+    >
+      <CustomerPageContent />
+    </Suspense>
+  );
+}
+
+function CustomerPageContent() {
+  const searchParams = useSearchParams();
+  const mesaParam = searchParams.get("mesa");
+  const qrTableNumber =
+    mesaParam && /^\d+$/.test(mesaParam.trim())
+      ? Number(mesaParam.trim())
+      : null;
+
   const [step, setStep] = useState<CustomerStep>("identify");
   const [tables, setTables] = useState<DiningTable[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -45,6 +68,7 @@ export default function CustomerPage() {
   const [selectedTableId, setSelectedTableId] = useState<number | null>(null);
   const [customerName, setCustomerName] = useState("");
   const [identifyError, setIdentifyError] = useState<string | null>(null);
+  const [qrTableUnavailable, setQrTableUnavailable] = useState(false);
 
   // Menu & Cart
   const [activeCategoryId, setActiveCategoryId] = useState<string>("all");
@@ -73,6 +97,15 @@ export default function CustomerPage() {
       setCategories(menuData.categories);
       setProducts(menuData.products);
       if (settingsData) setStoreSettings(settingsData);
+      if (qrTableNumber !== null) {
+        const matched = tablesData.find((t) => t.number === qrTableNumber);
+        if (matched) {
+          setSelectedTableId(matched.id);
+          setQrTableUnavailable(false);
+        } else {
+          setQrTableUnavailable(true);
+        }
+      }
     } catch (err) {
       setLoadError(
         err instanceof ApiError
@@ -97,6 +130,15 @@ export default function CustomerPage() {
         setCategories(menuData.categories);
         setProducts(menuData.products);
         if (settingsData) setStoreSettings(settingsData);
+        if (qrTableNumber !== null) {
+          const matched = tablesData.find((t) => t.number === qrTableNumber);
+          if (matched) {
+            setSelectedTableId(matched.id);
+            setQrTableUnavailable(false);
+          } else {
+            setQrTableUnavailable(true);
+          }
+        }
       })
       .catch((err) => {
         if (!active) return;
@@ -112,7 +154,17 @@ export default function CustomerPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [qrTableNumber]);
+
+  const lockedQrTable = useMemo(
+    () =>
+      qrTableNumber !== null
+        ? tables.find((t) => t.number === qrTableNumber) ?? null
+        : null,
+    [tables, qrTableNumber]
+  );
+
+  const isTableLockedByQr = lockedQrTable !== null;
 
   const selectedTable = useMemo(
     () => tables.find((t) => t.id === selectedTableId) ?? null,
@@ -233,7 +285,7 @@ export default function CustomerPage() {
     if (keepIdentification && selectedTable && customerName.trim()) {
       setStep("menu");
     } else {
-      setSelectedTableId(null);
+      setSelectedTableId(isTableLockedByQr && lockedQrTable ? lockedQrTable.id : null);
       setCustomerName("");
       setStep("identify");
     }
@@ -290,13 +342,20 @@ export default function CustomerPage() {
       <main className="min-h-screen bg-[#FAF7F2] p-4 sm:p-8 flex flex-col">
         <div className="max-w-3xl w-full mx-auto space-y-6">
           <div className="flex items-center justify-between">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-stone-600 hover:text-stone-900 bg-white px-4 py-2 rounded-full border border-stone-200"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Início
-            </Link>
+            {!isTableLockedByQr && qrTableNumber === null ? (
+              <Link
+                href="/"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-stone-600 hover:text-stone-900 bg-white px-4 py-2 rounded-full border border-stone-200"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Início
+              </Link>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-100 border border-amber-300 px-3.5 py-1.5 rounded-full">
+                <QrCode className="w-3.5 h-3.5" />
+                Autoatendimento na Mesa
+              </span>
+            )}
             <span className="inline-flex items-center gap-2 text-sm font-bold text-stone-900">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -314,80 +373,109 @@ export default function CustomerPage() {
             </div>
           )}
 
+          {qrTableUnavailable && qrTableNumber !== null && (
+            <div className="rounded-2xl bg-rose-50 border border-rose-200 px-5 py-4 text-sm font-semibold text-rose-800">
+              A Mesa {String(qrTableNumber).padStart(2, "0")} não está disponível no momento. Selecione outra mesa ativa abaixo ou fale com o atendente.
+            </div>
+          )}
+
           <form
             onSubmit={handleStartOrder}
             className="bg-white rounded-3xl border border-stone-200 shadow-sm p-6 sm:p-8 space-y-7"
           >
             <div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900">
-                Antes de começar, identifique sua mesa
+                {isTableLockedByQr
+                  ? `Bem-vindo à ${lockedQrTable.name}`
+                  : "Antes de começar, identifique sua mesa"}
               </h1>
               <p className="text-sm text-stone-600 mt-1">
-                Selecione onde você está sentado e informe seu nome para enviarmos seu pedido corretamente.
+                {isTableLockedByQr
+                  ? "Sua mesa foi identificada automaticamente pelo QR Code. Informe apenas o seu nome para abrir o cardápio."
+                  : "Selecione onde você está sentado e informe seu nome para enviarmos seu pedido corretamente."}
               </p>
             </div>
 
-            <div className="space-y-5">
-              <div className="space-y-2.5">
-                <p className="text-xs font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4" />
-                  Área Interna (Mesas 01 a 04)
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {internalTables.map((table) => {
-                    const selected = selectedTableId === table.id;
-                    return (
-                      <button
-                        key={table.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedTableId(table.id);
-                          setIdentifyError(null);
-                        }}
-                        className={`h-24 rounded-2xl border-2 p-3 flex flex-col items-center justify-center gap-1 transition ${
-                          selected
-                            ? "border-[#141110] bg-amber-50 text-stone-950 shadow-sm"
-                            : "border-stone-200 hover:border-amber-400 bg-white text-stone-800"
-                        }`}
-                      >
-                        <span className="text-xl font-extrabold">{table.name}</span>
-                        <span className="text-xs font-medium text-stone-500">Interna</span>
-                      </button>
-                    );
-                  })}
+            {isTableLockedByQr ? (
+              <div className="rounded-2xl bg-amber-50 border-2 border-[#141110] p-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-xl bg-[#141110] text-amber-300 flex items-center justify-center shrink-0">
+                    <MapPin className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-amber-800">
+                      Mesa identificada via QR Code
+                    </p>
+                    <p className="text-xl font-extrabold text-stone-900">
+                      {lockedQrTable.name}
+                    </p>
+                  </div>
                 </div>
+                <AreaBadge area={lockedQrTable.area} />
               </div>
+            ) : (
+              <div className="space-y-5">
+                <div className="space-y-2.5">
+                  <p className="text-xs font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4" />
+                    Área Interna (Mesas 01 a 04)
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {internalTables.map((table) => {
+                      const selected = selectedTableId === table.id;
+                      return (
+                        <button
+                          key={table.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedTableId(table.id);
+                            setIdentifyError(null);
+                          }}
+                          className={`h-24 rounded-2xl border-2 p-3 flex flex-col items-center justify-center gap-1 transition ${
+                            selected
+                              ? "border-[#141110] bg-amber-50 text-stone-950 shadow-sm"
+                              : "border-stone-200 hover:border-amber-400 bg-white text-stone-800"
+                          }`}
+                        >
+                          <span className="text-xl font-extrabold">{table.name}</span>
+                          <span className="text-xs font-medium text-stone-500">Interna</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-              <div className="space-y-2.5">
-                <p className="text-xs font-bold uppercase tracking-wider text-teal-800 flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4" />
-                  Área Externa (Mesas 05 e 06)
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {externalTables.map((table) => {
-                    const selected = selectedTableId === table.id;
-                    return (
-                      <button
-                        key={table.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedTableId(table.id);
-                          setIdentifyError(null);
-                        }}
-                        className={`h-24 rounded-2xl border-2 p-3 flex flex-col items-center justify-center gap-1 transition ${
-                          selected
-                            ? "border-teal-600 bg-teal-50 text-teal-950 shadow-sm"
-                            : "border-stone-200 hover:border-teal-300 bg-white text-stone-800"
-                        }`}
-                      >
-                        <span className="text-xl font-extrabold">{table.name}</span>
-                        <span className="text-xs font-medium text-stone-500">Externa</span>
-                      </button>
-                    );
-                  })}
+                <div className="space-y-2.5">
+                  <p className="text-xs font-bold uppercase tracking-wider text-teal-800 flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4" />
+                    Área Externa (Mesas 05 e 06)
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {externalTables.map((table) => {
+                      const selected = selectedTableId === table.id;
+                      return (
+                        <button
+                          key={table.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedTableId(table.id);
+                            setIdentifyError(null);
+                          }}
+                          className={`h-24 rounded-2xl border-2 p-3 flex flex-col items-center justify-center gap-1 transition ${
+                            selected
+                              ? "border-teal-600 bg-teal-50 text-teal-950 shadow-sm"
+                              : "border-stone-200 hover:border-teal-300 bg-white text-stone-800"
+                          }`}
+                        >
+                          <span className="text-xl font-extrabold">{table.name}</span>
+                          <span className="text-xs font-medium text-stone-500">Externa</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             <div className="space-y-2">
               <label className="block text-sm font-bold text-stone-800">
@@ -509,7 +597,7 @@ export default function CustomerPage() {
               onClick={() => handleNewOrder(false)}
               className="h-13 px-5 rounded-2xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 font-semibold text-sm transition"
             >
-              Trocar mesa / cliente
+              {isTableLockedByQr ? "Trocar nome" : "Trocar mesa / cliente"}
             </button>
           </div>
         </div>

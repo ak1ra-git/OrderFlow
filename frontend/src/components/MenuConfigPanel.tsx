@@ -8,12 +8,15 @@ import {
   Layers,
   MapPin,
   Plus,
+  Printer,
+  QrCode,
   SlidersHorizontal,
   Store,
   Trash2,
   UtensilsCrossed,
   X,
 } from "lucide-react";
+import { TableQrModal } from "@/components/TableQrModal";
 import {
   adminApi,
   ApiError,
@@ -80,6 +83,9 @@ export function MenuConfigPanel({
 
   const [editingTable, setEditingTable] = useState<DiningTable | null>(null);
   const [tableModalOpen, setTableModalOpen] = useState(false);
+
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [qrSelectedTable, setQrSelectedTable] = useState<DiningTable | null>(null);
 
   const loadAll = async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
@@ -300,17 +306,30 @@ export function MenuConfigPanel({
             </button>
           )}
           {subTab === "mesas" && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditingTable(null);
-                setTableModalOpen(true);
-              }}
-              className="h-11 px-5 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-sm flex items-center gap-2 shadow-sm"
-            >
-              <Plus className="w-4 h-4" />
-              Nova Mesa
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setQrSelectedTable(null);
+                  setQrModalOpen(true);
+                }}
+                className="h-11 px-4 rounded-2xl bg-[#141110] hover:bg-black text-amber-300 font-bold text-sm flex items-center gap-2 shadow-sm"
+              >
+                <Printer className="w-4 h-4" />
+                Imprimir QR Codes
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingTable(null);
+                  setTableModalOpen(true);
+                }}
+                className="h-11 px-5 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-sm flex items-center gap-2 shadow-sm"
+              >
+                <Plus className="w-4 h-4" />
+                Nova Mesa
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -547,7 +566,18 @@ export function MenuConfigPanel({
                 </button>
               </div>
 
-              <div className="flex items-center gap-2 pt-2 border-t border-stone-100">
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-stone-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQrSelectedTable(tbl);
+                    setQrModalOpen(true);
+                  }}
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#141110] hover:bg-black text-amber-300 flex items-center gap-1"
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                  QR Code
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -739,6 +769,15 @@ export function MenuConfigPanel({
             setTableModalOpen(false);
             await loadAll(false);
           }}
+        />
+      )}
+
+      {qrModalOpen && (
+        <TableQrModal
+          tables={tables}
+          selectedTable={qrSelectedTable}
+          storeName={storeName}
+          onClose={() => setQrModalOpen(false)}
         />
       )}
     </div>
