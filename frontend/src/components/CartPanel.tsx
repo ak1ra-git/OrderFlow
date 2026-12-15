@@ -33,7 +33,7 @@ export function CartPanel({
     <div className="bg-white rounded-3xl border border-stone-200 shadow-sm flex flex-col h-full overflow-hidden">
       <div className="p-5 border-b border-stone-100 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center">
             <ShoppingBag className="w-5 h-5" />
           </div>
           <div>
@@ -46,7 +46,7 @@ export function CartPanel({
           </div>
         </div>
         {total > 0 && (
-          <span className="font-bold text-lg text-purple-800">{formatBRL(total)}</span>
+          <span className="font-bold text-lg text-stone-900">{formatBRL(total)}</span>
         )}
       </div>
 
@@ -83,7 +83,7 @@ export function CartPanel({
                           >
                             <span>• {s.option.name}</span>
                             {s.option.priceDelta > 0 && (
-                              <span className="text-purple-700 font-medium">
+                              <span className="text-red-700 font-semibold">
                                 +{formatBRL(s.option.priceDelta)}
                               </span>
                             )}
@@ -155,13 +155,13 @@ export function CartPanel({
 
           <div className="flex items-center justify-between text-base font-bold text-stone-900">
             <span>Total</span>
-            <span className="text-xl text-purple-800">{formatBRL(total)}</span>
+            <span className="text-xl text-stone-900">{formatBRL(total)}</span>
           </div>
 
           <button
             type="button"
             onClick={onReviewOrder}
-            className="w-full h-14 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-base shadow-md transition active:scale-[0.99]"
+            className="w-full h-14 rounded-2xl bg-[#141110] hover:bg-black text-amber-300 font-bold text-base shadow-md transition active:scale-[0.99]"
           >
             Revisar e Confirmar Pedido
           </button>

@@ -170,8 +170,8 @@ public static class DatabaseSeeder
         db.StoreSettings.Add(new StoreSettings
         {
             Id = 1,
-            StoreName = string.IsNullOrWhiteSpace(defaultName) ? "OrderFlow" : defaultName.Trim(),
-            Subtitle = "Sistema Digital de Pedidos",
+            StoreName = string.IsNullOrWhiteSpace(defaultName) ? "Mister M Gourmet" : defaultName.Trim(),
+            Subtitle = "Morango do Amor • Açaí & Burguer Artesanal",
             IsAcceptingOrders = true,
             UpdatedAt = DateTimeOffset.UtcNow
         });

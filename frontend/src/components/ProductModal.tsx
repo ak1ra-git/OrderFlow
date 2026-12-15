@@ -94,7 +94,7 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
             className="w-24 h-20 rounded-2xl shrink-0"
           />
           <div className="flex-1 min-w-0">
-            <span className="text-xs font-semibold uppercase tracking-wider text-purple-700">
+            <span className="text-xs font-bold uppercase tracking-wider text-red-700">
               {product.categoryName}
             </span>
             <h2 className="text-xl font-bold text-stone-900 mt-0.5">{product.name}</h2>
@@ -131,7 +131,7 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {min > 0 ? (
-                      <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800">
+                      <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800">
                         Obrigatório
                       </span>
                     ) : (
@@ -157,15 +157,15 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
                         onClick={() => toggleOption(group, opt)}
                         className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl border text-left transition min-h-[54px] ${
                           isSelected
-                            ? "border-purple-600 bg-purple-50 text-purple-950 shadow-xs"
-                            : "border-stone-200 hover:border-stone-300 bg-white text-stone-800"
+                            ? "border-[#141110] bg-amber-50 text-stone-950 shadow-xs"
+                            : "border-stone-200 hover:border-amber-400 bg-white text-stone-800"
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span
                             className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 ${
                               isSelected
-                                ? "bg-purple-600 border-purple-600 text-white"
+                                ? "bg-[#141110] border-[#141110] text-amber-400"
                                 : "border-stone-300 bg-white"
                             }`}
                           >
@@ -175,7 +175,7 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
                         </div>
                         <span
                           className={`text-xs font-semibold shrink-0 ${
-                            opt.priceDelta > 0 ? "text-purple-700" : "text-stone-500"
+                            opt.priceDelta > 0 ? "text-red-700" : "text-stone-500"
                           }`}
                         >
                           {opt.priceDelta > 0 ? `+ ${formatBRL(opt.priceDelta)}` : "Grátis"}
@@ -233,10 +233,10 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
           <button
             type="button"
             onClick={handleConfirm}
-            className="flex-1 min-w-[200px] h-14 rounded-2xl bg-purple-700 hover:bg-purple-800 active:scale-[0.99] text-white font-bold text-base px-6 flex items-center justify-between transition shadow-md"
+            className="flex-1 min-w-[200px] h-14 rounded-2xl bg-[#141110] hover:bg-black active:scale-[0.99] text-white font-bold text-base px-6 flex items-center justify-between transition shadow-md"
           >
             <span>Adicionar ao pedido</span>
-            <span>{formatBRL(itemTotal)}</span>
+            <span className="text-amber-300">{formatBRL(itemTotal)}</span>
           </button>
         </div>
       </div>

@@ -113,9 +113,9 @@ export function OrderReviewModal({
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-5">
-          <div className="rounded-2xl bg-purple-50 border border-purple-200 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-2xl bg-amber-50 border border-amber-300 p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-purple-700">
+              <p className="text-xs font-semibold uppercase tracking-wider text-amber-800">
                 Identificação
               </p>
               <p className="font-bold text-stone-900 text-lg mt-0.5">{customerName}</p>
@@ -189,8 +189,8 @@ export function OrderReviewModal({
                     }}
                     className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 text-left transition ${
                       active
-                        ? "border-purple-700 bg-purple-50 text-purple-950 shadow-xs"
-                        : "border-stone-200 hover:border-purple-300 bg-white text-stone-700"
+                        ? "border-[#141110] bg-amber-50 text-stone-950 shadow-xs"
+                        : "border-stone-200 hover:border-amber-400 bg-white text-stone-700"
                     }`}
                   >
                     <Icon className="w-5 h-5 shrink-0" />
@@ -223,8 +223,8 @@ export function OrderReviewModal({
                     }}
                     className={`h-20 rounded-2xl border-2 p-2.5 flex flex-col items-center justify-center gap-1.5 transition ${
                       active
-                        ? "border-purple-700 bg-purple-50 text-purple-950 shadow-xs"
-                        : "border-stone-200 hover:border-purple-300 bg-white text-stone-700"
+                        ? "border-[#141110] bg-amber-50 text-stone-950 shadow-xs"
+                        : "border-stone-200 hover:border-amber-400 bg-white text-stone-700"
                     }`}
                   >
                     <Icon className="w-5 h-5" />
@@ -255,7 +255,7 @@ export function OrderReviewModal({
         <div className="p-5 border-t border-stone-200 bg-stone-50 space-y-3">
           <div className="flex items-center justify-between text-lg font-bold">
             <span>Total do Pedido</span>
-            <span className="text-2xl text-purple-800">{formatBRL(total)}</span>
+            <span className="text-2xl text-stone-900">{formatBRL(total)}</span>
           </div>
 
           <div className="flex gap-3">

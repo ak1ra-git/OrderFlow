@@ -35,6 +35,7 @@ import { ProductImage } from "@/components/ProductImage";
 import { AreaBadge } from "@/components/StatusBadge";
 
 const PRESET_IMAGES = [
+  { label: "Morango do Amor", url: "/images/products/morango.svg" },
   { label: "Açaí", url: "/images/products/acai.svg" },
   { label: "Hambúrguer", url: "/images/products/burger.svg" },
   { label: "Sanduíche", url: "/images/products/sandwich.svg" },
@@ -57,8 +58,10 @@ export function MenuConfigPanel({
   const [products, setProducts] = useState<Product[]>([]);
   const [groups, setGroups] = useState<CustomizationGroup[]>([]);
   const [tables, setTables] = useState<DiningTable[]>([]);
-  const [storeName, setStoreName] = useState("OrderFlow");
-  const [storeSubtitle, setStoreSubtitle] = useState("Sistema Digital de Pedidos");
+  const [storeName, setStoreName] = useState("Mister M Gourmet");
+  const [storeSubtitle, setStoreSubtitle] = useState(
+    "Morango do Amor • Açaí & Burguer Artesanal"
+  );
   const [isAcceptingOrders, setIsAcceptingOrders] = useState(true);
   const [savingStore, setSavingStore] = useState(false);
   const [storeSavedMsg, setStoreSavedMsg] = useState<string | null>(null);

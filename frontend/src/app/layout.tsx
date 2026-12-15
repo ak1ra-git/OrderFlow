@@ -13,13 +13,13 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "OrderFlow • Pedidos & Gestão",
+  title: "Mister M Gourmet • Pedidos & Gestão",
   description:
-    "Sistema digital de pedidos para mesas e gerenciamento em tempo real da lanchonete.",
+    "Sistema digital de pedidos para mesas e gerenciamento em tempo real da Mister M Gourmet.",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
-    title: "OrderFlow",
+    statusBarStyle: "black-translucent",
+    title: "Mister M",
   },
   icons: {
     icon: "/icons/icon.svg",
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#6D28D9",
+  themeColor: "#141110",
   width: "device-width",
   initialScale: 1,
 };

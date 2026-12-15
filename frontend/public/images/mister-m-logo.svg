@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <circle cx="128" cy="128" r="122" fill="#141110" stroke="#FACC15" stroke-width="8"/>
+  <!-- Golden Crown -->
+  <path d="M56 144L44 82L90 112L128 58L166 112L212 82L200 144H56Z" fill="#FACC15" stroke="#090807" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M68 136L59 95L92 118L128 72L164 118L197 95L188 136H68Z" fill="#FDE047"/>
+  <circle cx="44" cy="78" r="7" fill="#FACC15" stroke="#090807" stroke-width="4"/>
+  <circle cx="128" cy="54" r="8" fill="#FACC15" stroke="#090807" stroke-width="4"/>
+  <circle cx="212" cy="78" r="7" fill="#FACC15" stroke="#090807" stroke-width="4"/>
+  <!-- White Banner -->
+  <rect x="44" y="142" width="122" height="36" rx="10" fill="#FFFFFF" stroke="#090807" stroke-width="5"/>
+  <text x="105" y="167" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="22" fill="#141110">Mister</text>
+  <!-- Strawberry Chef -->
+  <path d="M180 132C198 132 212 146 210 166C208 186 193 204 180 206C167 204 152 186 150 166C148 146 162 132 180 132Z" fill="#DC2626" stroke="#090807" stroke-width="5"/>
+  <!-- Strawberry Seeds -->
+  <circle cx="168" cy="158" r="2.2" fill="#FEF08A"/>
+  <circle cx="192" cy="158" r="2.2" fill="#FEF08A"/>
+  <circle cx="176" cy="182" r="2.2" fill="#FEF08A"/>
+  <circle cx="187" cy="176" r="2.2" fill="#FEF08A"/>
+  <!-- Chef Hat -->
+  <path d="M164 134C160 120 170 112 180 115C190 110 202 118 197 132Z" fill="#FFFFFF" stroke="#090807" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Handlebar Mustache -->
+  <path d="M180 169C174 163 163 166 158 172C165 174 173 173 180 170C187 173 195 174 202 172C197 166 186 163 180 169Z" fill="#141110"/>
+</svg>

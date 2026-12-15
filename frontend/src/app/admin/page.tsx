@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   BarChart3,
   Bell,
-  ChefHat,
   Clock,
   Download,
   History,
@@ -51,7 +50,7 @@ export default function AdminDashboardPage() {
   const router = useRouter();
   const [authChecked, setAuthChecked] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTab>("pedidos");
-  const [storeName, setStoreName] = useState("OrderFlow");
+  const [storeName, setStoreName] = useState("Mister M Gourmet");
 
   // Realtime & audio
   const [rtState, setRtState] = useState<RealtimeConnectionState>("disconnected");
@@ -147,7 +146,9 @@ export default function AdminDashboardPage() {
           publicApi
             .getStoreSettings()
             .then((s) => {
-              if (active && s.storeName) setStoreName(s.storeName);
+              if (active && s.storeName && s.storeName !== "OrderFlow") {
+                setStoreName(s.storeName);
+              }
             })
             .catch(() => null);
         }
@@ -399,10 +400,15 @@ export default function AdminDashboardPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="w-10 h-10 rounded-xl bg-amber-400 text-stone-950 flex items-center justify-center"
+              className="w-11 h-11 rounded-full overflow-hidden flex items-center justify-center shrink-0"
               title="Página Inicial"
             >
-              <ChefHat className="w-5 h-5" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/mister-m-logo.svg"
+                alt={storeName}
+                className="w-11 h-11"
+              />
             </Link>
             <div>
               <h1 className="font-extrabold text-base sm:text-lg leading-tight">

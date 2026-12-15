@@ -2,15 +2,15 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "OrderFlow • Pedidos & Gestão",
-    short_name: "OrderFlow",
+    name: "Mister M Gourmet • Pedidos",
+    short_name: "Mister M",
     description:
-      "Sistema digital de pedidos para mesas e painel administrativo em tempo real.",
+      "Sistema digital de pedidos para mesas e painel administrativo da Mister M Gourmet.",
     start_url: "/",
     display: "standalone",
     orientation: "any",
     background_color: "#FAF7F2",
-    theme_color: "#6D28D9",
+    theme_color: "#141110",
     icons: [
       {
         src: "/icons/icon.svg",

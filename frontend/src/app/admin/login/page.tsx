@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Lock } from "lucide-react";
 import { ApiError, authApi } from "@/services/api";
 
 export default function AdminLoginPage() {
@@ -45,12 +45,22 @@ export default function AdminLoginPage() {
         </Link>
 
         <div className="space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-stone-900 text-amber-300 flex items-center justify-center">
-            <ShieldCheck className="w-6 h-6" />
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/mister-m-logo.svg"
+              alt="Mister M Gourmet"
+              className="w-13 h-13 rounded-full shadow-sm"
+            />
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-wider text-amber-700">
+                Mister M Gourmet
+              </p>
+              <h1 className="text-2xl font-extrabold text-stone-900">
+                Acesso Administrativo
+              </h1>
+            </div>
           </div>
-          <h1 className="text-2xl font-extrabold text-stone-900">
-            Acesso Administrativo
-          </h1>
           <p className="text-sm text-stone-600">
             Digite a senha do estabelecimento para abrir o painel de pedidos, cardápio e financeiro.
           </p>

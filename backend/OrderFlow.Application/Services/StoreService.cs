@@ -24,8 +24,8 @@ public class StoreService
         if (settings is null)
         {
             return new StoreSettingsDto(
-                "OrderFlow",
-                "Sistema Digital de Pedidos",
+                "Mister M Gourmet",
+                "Morango do Amor • Açaí & Burguer Artesanal",
                 true,
                 DateTimeOffset.UtcNow);
         }

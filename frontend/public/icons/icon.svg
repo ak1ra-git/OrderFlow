@@ -1,7 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="112" fill="#6D28D9"/>
-  <circle cx="256" cy="256" r="176" fill="#7C3AED"/>
-  <path d="M180 144V242C180 264 198 282 220 282V372" stroke="#FAF7F2" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M180 144V212M210 144V212M240 144V212" stroke="#FAF7F2" stroke-width="20" stroke-linecap="round"/>
-  <path d="M316 144C346 144 364 178 364 220C364 252 346 276 322 282V372" stroke="#FBBF24" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="512" height="512" rx="112" fill="#141110"/>
+  <circle cx="256" cy="256" r="214" stroke="#FACC15" stroke-width="14"/>
+  <path d="M112 288L88 164L180 224L256 116L332 224L424 164L400 288H112Z" fill="#FACC15" stroke="#090807" stroke-width="10" stroke-linejoin="round"/>
+  <rect x="90" y="286" width="242" height="72" rx="20" fill="#FFFFFF"/>
+  <text x="211" y="336" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="44" fill="#141110">Mister</text>
+  <path d="M360 264C396 264 424 292 420 332C416 372 386 408 360 412C334 408 304 372 300 332C296 292 324 264 360 264Z" fill="#DC2626" stroke="#FFFFFF" stroke-width="8"/>
+  <path d="M328 268C320 240 340 224 360 230C380 220 404 236 394 264Z" fill="#FFFFFF"/>
+  <path d="M360 338C348 326 326 332 316 344C330 348 346 346 360 340C374 346 390 348 404 344C394 332 372 326 360 338Z" fill="#141110"/>
 </svg>

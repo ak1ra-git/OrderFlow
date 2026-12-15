@@ -10,7 +10,6 @@ import {
   ShoppingBag,
   Sparkles,
   User,
-  Utensils,
   X,
 } from "lucide-react";
 import { ApiError, publicApi } from "@/services/api";
@@ -240,13 +239,21 @@ export default function CustomerPage() {
     }
   };
 
+  const displayStoreName =
+    storeSettings?.storeName && storeSettings.storeName !== "OrderFlow"
+      ? storeSettings.storeName
+      : "Mister M Gourmet";
+
   if (loading) {
     return (
       <main className="min-h-screen flex items-center justify-center p-6">
         <div className="text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-purple-700 text-white flex items-center justify-center mx-auto animate-pulse">
-            <Utensils className="w-6 h-6" />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/mister-m-logo.svg"
+            alt={displayStoreName}
+            className="w-14 h-14 rounded-full mx-auto animate-pulse"
+          />
           <p className="font-semibold text-stone-600">Carregando cardápio...</p>
         </div>
       </main>
@@ -268,7 +275,7 @@ export default function CustomerPage() {
             <button
               type="button"
               onClick={loadInitialData}
-              className="px-5 py-2.5 rounded-xl bg-purple-700 text-white font-bold text-sm"
+              className="px-5 py-2.5 rounded-xl bg-[#141110] text-amber-300 font-bold text-sm"
             >
               Tentar novamente
             </button>
@@ -290,8 +297,14 @@ export default function CustomerPage() {
               <ArrowLeft className="w-4 h-4" />
               Início
             </Link>
-            <span className="text-sm font-bold text-purple-800">
-              {storeSettings?.storeName ?? "OrderFlow"} • Cliente
+            <span className="inline-flex items-center gap-2 text-sm font-bold text-stone-900">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/mister-m-logo.svg"
+                alt={displayStoreName}
+                className="w-7 h-7 rounded-full"
+              />
+              {displayStoreName}
             </span>
           </div>
 
@@ -316,7 +329,7 @@ export default function CustomerPage() {
 
             <div className="space-y-5">
               <div className="space-y-2.5">
-                <p className="text-xs font-bold uppercase tracking-wider text-purple-800 flex items-center gap-1.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
                   <MapPin className="w-4 h-4" />
                   Área Interna (Mesas 01 a 04)
                 </p>
@@ -333,8 +346,8 @@ export default function CustomerPage() {
                         }}
                         className={`h-24 rounded-2xl border-2 p-3 flex flex-col items-center justify-center gap-1 transition ${
                           selected
-                            ? "border-purple-700 bg-purple-50 text-purple-950 shadow-sm"
-                            : "border-stone-200 hover:border-purple-300 bg-white text-stone-800"
+                            ? "border-[#141110] bg-amber-50 text-stone-950 shadow-sm"
+                            : "border-stone-200 hover:border-amber-400 bg-white text-stone-800"
                         }`}
                       >
                         <span className="text-xl font-extrabold">{table.name}</span>
@@ -391,7 +404,7 @@ export default function CustomerPage() {
                   }}
                   maxLength={80}
                   placeholder="Ex.: Mariana, João..."
-                  className="w-full h-14 rounded-2xl border border-stone-300 pl-12 pr-4 text-base font-medium focus:outline-none focus:ring-2 focus:ring-purple-600"
+                  className="w-full h-14 rounded-2xl border border-stone-300 pl-12 pr-4 text-base font-medium focus:outline-none focus:ring-2 focus:ring-[#141110]"
                 />
               </div>
             </div>
@@ -404,7 +417,7 @@ export default function CustomerPage() {
 
             <button
               type="submit"
-              className="w-full h-15 rounded-2xl bg-purple-700 hover:bg-purple-800 active:scale-[0.99] text-white font-bold text-lg shadow-md transition"
+              className="w-full h-15 rounded-2xl bg-[#141110] hover:bg-black active:scale-[0.99] text-amber-300 font-bold text-lg shadow-md transition"
             >
               Acessar Cardápio →
             </button>
@@ -465,7 +478,7 @@ export default function CustomerPage() {
             ))}
             <div className="pt-2 border-t border-stone-200 flex justify-between font-extrabold text-base text-stone-900">
               <span>Total</span>
-              <span className="text-purple-800">
+              <span className="text-stone-900">
                 {formatBRL(confirmedOrder.totalAmount)}
               </span>
             </div>
@@ -487,7 +500,7 @@ export default function CustomerPage() {
             <button
               type="button"
               onClick={() => handleNewOrder(true)}
-              className="flex-1 h-13 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-sm transition"
+              className="flex-1 h-13 rounded-2xl bg-[#141110] hover:bg-black text-amber-300 font-bold text-sm transition"
             >
               Fazer outro pedido nesta mesa
             </button>
@@ -518,6 +531,12 @@ export default function CustomerPage() {
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/mister-m-logo.svg"
+              alt={displayStoreName}
+              className="w-10 h-10 rounded-full shrink-0"
+            />
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="font-extrabold text-stone-900 text-lg">
@@ -526,7 +545,8 @@ export default function CustomerPage() {
                 {selectedTable && <AreaBadge area={selectedTable.area} />}
               </div>
               <p className="text-xs text-stone-600">
-                Cliente: <strong className="text-stone-900">{customerName}</strong>
+                {displayStoreName} • Cliente:{" "}
+                <strong className="text-stone-900">{customerName}</strong>
               </p>
             </div>
           </div>
@@ -538,7 +558,7 @@ export default function CustomerPage() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar no cardápio..."
-              className="w-full h-11 rounded-2xl border border-stone-200 bg-stone-50 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-purple-600 focus:bg-white"
+              className="w-full h-11 rounded-2xl border border-stone-200 bg-stone-50 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-[#141110] focus:bg-white"
             />
           </div>
         </div>
@@ -554,7 +574,7 @@ export default function CustomerPage() {
               onClick={() => setActiveCategoryId("all")}
               className={`shrink-0 h-11 px-5 rounded-2xl text-sm font-bold transition ${
                 activeCategoryId === "all"
-                  ? "bg-purple-700 text-white shadow-sm"
+                  ? "bg-[#141110] text-amber-300 shadow-sm"
                   : "bg-white border border-stone-200 text-stone-700 hover:bg-stone-50"
               }`}
             >
@@ -567,7 +587,7 @@ export default function CustomerPage() {
                 onClick={() => setActiveCategoryId(cat.id)}
                 className={`shrink-0 h-11 px-5 rounded-2xl text-sm font-bold transition ${
                   activeCategoryId === cat.id
-                    ? "bg-purple-700 text-white shadow-sm"
+                    ? "bg-[#141110] text-amber-300 shadow-sm"
                     : "bg-white border border-stone-200 text-stone-700 hover:bg-stone-50"
                 }`}
               >
@@ -588,7 +608,7 @@ export default function CustomerPage() {
                   key={product.id}
                   type="button"
                   onClick={() => setActiveProduct(product)}
-                  className="group text-left bg-white rounded-3xl border border-stone-200 hover:border-purple-500 hover:shadow-md p-4 flex gap-4 transition-all active:scale-[0.99]"
+                  className="group text-left bg-white rounded-3xl border border-stone-200 hover:border-amber-500 hover:shadow-md p-4 flex gap-4 transition-all active:scale-[0.99]"
                 >
                   <ProductImage
                     src={product.imageUrl}
@@ -597,7 +617,7 @@ export default function CustomerPage() {
                   />
                   <div className="flex-1 min-w-0 flex flex-col justify-between">
                     <div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-purple-700">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-red-700">
                         {product.categoryName}
                       </span>
                       <h3 className="font-bold text-stone-900 text-base leading-snug mt-0.5">
@@ -614,7 +634,7 @@ export default function CustomerPage() {
                       <span className="font-extrabold text-base text-stone-900">
                         {formatBRL(product.price)}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-purple-700 bg-purple-50 group-hover:bg-purple-700 group-hover:text-white px-3 py-1.5 rounded-xl transition-colors">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-stone-900 bg-amber-100 group-hover:bg-[#141110] group-hover:text-amber-300 px-3 py-1.5 rounded-xl transition-colors">
                         {product.customizationGroups.length > 0 && (
                           <Sparkles className="w-3.5 h-3.5" />
                         )}
@@ -652,7 +672,7 @@ export default function CustomerPage() {
           <button
             type="button"
             onClick={() => setMobileCartOpen(true)}
-            className="w-full h-14 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white font-bold px-5 flex items-center justify-between shadow-lg"
+            className="w-full h-14 rounded-2xl bg-[#141110] hover:bg-black text-amber-300 font-bold px-5 flex items-center justify-between shadow-lg"
           >
             <span className="flex items-center gap-2.5">
               <ShoppingBag className="w-5 h-5" />
