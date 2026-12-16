@@ -717,9 +717,33 @@ export function MenuConfigPanel({
                     <button
                       key={t.id}
                       type="button"
-                      onClick={() => {
+                      onClick={async () => {
                         setThemePreset(t.id);
                         onThemeChanged?.(t.id);
+                        cacheThemeId(t.id);
+                        setStoreSavedMsg(null);
+                        setError(null);
+                        try {
+                          const updated = await adminApi.updateStoreSettings({
+                            storeName: storeName.trim() || "Mister M Gourmet",
+                            subtitle: storeSubtitle.trim() || null,
+                            isAcceptingOrders,
+                            themePreset: t.id,
+                          });
+                          const resolved = getStoreTheme(updated.themePreset).id;
+                          setThemePreset(resolved);
+                          cacheThemeId(resolved);
+                          onThemeChanged?.(resolved);
+                          setStoreSavedMsg(
+                            `Tema "${t.name}" salvo e aplicado no cardápio e no Admin!`
+                          );
+                        } catch (err) {
+                          setError(
+                            err instanceof ApiError
+                              ? err.message
+                              : "Erro ao salvar tema da loja."
+                          );
+                        }
                       }}
                       className={`text-left p-3 rounded-2xl border-2 transition ${
                         selected
@@ -749,7 +773,7 @@ export function MenuConfigPanel({
                 })}
               </div>
               <p className="text-[11px] text-stone-500">
-                Toque em um tema para pré-visualizar aqui no painel e clique em <strong>Salvar Configurações</strong> para aplicar no cardápio dos clientes.
+                Ao clicar em um tema, ele já é salvo e aplicado automaticamente no cardápio dos clientes e no Admin.
               </p>
             </div>
 
