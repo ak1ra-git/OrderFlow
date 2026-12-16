@@ -707,44 +707,52 @@ function CustomerPageContent() {
 
       {/* Main layout */}
       <div className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 items-start">
-        <div className="space-y-6 pb-24 lg:pb-6">
+        <div className="space-y-5 pb-24 lg:pb-6">
           {/* Category pills */}
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            <button
-              type="button"
-              onClick={() => setActiveCategoryId("all")}
-              style={
-                activeCategoryId === "all"
-                  ? { backgroundColor: theme.primaryBg, color: theme.primaryText }
-                  : undefined
-              }
-              className={`shrink-0 h-11 px-5 rounded-2xl text-sm font-bold transition ${
-                activeCategoryId === "all"
-                  ? "shadow-sm"
-                  : "bg-white border border-stone-200 text-stone-700 hover:bg-stone-50"
-              }`}
+          <div className="space-y-2">
+            <p
+              className="text-xs font-extrabold uppercase tracking-wider opacity-80"
+              style={{ color: theme.pageText }}
             >
-              Todos
-            </button>
-            {categories.map((cat) => (
+              Categorias
+            </p>
+            <div className="flex flex-wrap gap-2">
               <button
-                key={cat.id}
                 type="button"
-                onClick={() => setActiveCategoryId(cat.id)}
+                onClick={() => setActiveCategoryId("all")}
                 style={
-                  activeCategoryId === cat.id
+                  activeCategoryId === "all"
                     ? { backgroundColor: theme.primaryBg, color: theme.primaryText }
                     : undefined
                 }
-                className={`shrink-0 h-11 px-5 rounded-2xl text-sm font-bold transition ${
-                  activeCategoryId === cat.id
-                    ? "shadow-sm"
-                    : "bg-white border border-stone-200 text-stone-700 hover:bg-stone-50"
+                className={`h-9 sm:h-11 px-3.5 sm:px-5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold transition ${
+                  activeCategoryId === "all"
+                    ? "shadow-md ring-2 ring-black/15"
+                    : "bg-white border border-stone-300 text-stone-800 shadow-xs hover:bg-stone-50"
                 }`}
               >
-                {cat.name}
+                Todos
               </button>
-            ))}
+              {categories.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setActiveCategoryId(cat.id)}
+                  style={
+                    activeCategoryId === cat.id
+                      ? { backgroundColor: theme.primaryBg, color: theme.primaryText }
+                      : undefined
+                  }
+                  className={`h-9 sm:h-11 px-3.5 sm:px-5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold transition ${
+                    activeCategoryId === cat.id
+                      ? "shadow-md ring-2 ring-black/15"
+                      : "bg-white border border-stone-300 text-stone-800 shadow-xs hover:bg-stone-50"
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Products Grid */}
