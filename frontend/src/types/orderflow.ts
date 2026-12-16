@@ -199,6 +199,7 @@ export interface StoreSettings {
   storeName: string;
   subtitle?: string | null;
   isAcceptingOrders: boolean;
+  themePreset?: string;
   updatedAt: string;
 }
 

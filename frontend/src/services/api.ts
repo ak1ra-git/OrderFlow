@@ -219,6 +219,7 @@ export const adminApi = {
     storeName: string;
     subtitle: string | null;
     isAcceptingOrders: boolean;
+    themePreset?: string;
   }) =>
     request<StoreSettings>("/api/admin/store", {
       method: "PUT",

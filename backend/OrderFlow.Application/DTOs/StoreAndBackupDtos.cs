@@ -4,12 +4,14 @@ public record StoreSettingsDto(
     string StoreName,
     string? Subtitle,
     bool IsAcceptingOrders,
+    string ThemePreset,
     DateTimeOffset UpdatedAt);
 
 public record UpdateStoreSettingsRequest(
     string StoreName,
     string? Subtitle,
-    bool IsAcceptingOrders);
+    bool IsAcceptingOrders,
+    string? ThemePreset = null);
 
 public record ImageUploadResultDto(
     string Url,

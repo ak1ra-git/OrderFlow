@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChefHat, Lock, MapPin, ShoppingBag } from "lucide-react";
 import { publicApi } from "@/services/api";
+import { cacheThemeId, getStoreTheme } from "@/lib/themes";
 
 export default function HomePage() {
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
@@ -12,6 +13,8 @@ export default function HomePage() {
     "Morango do Amor • Açaí & Burguer Artesanal"
   );
   const [tableCount, setTableCount] = useState<number | null>(null);
+  const [themeId, setThemeId] = useState<string>("creme-gourmet");
+  const theme = getStoreTheme(themeId);
 
   useEffect(() => {
     let active = true;
@@ -26,6 +29,10 @@ export default function HomePage() {
       if (settings?.subtitle && settings.subtitle !== "Sistema Digital de Pedidos") {
         setSubtitle(settings.subtitle);
       }
+      if (settings?.themePreset) {
+        setThemeId(settings.themePreset);
+        cacheThemeId(settings.themePreset);
+      }
       if (tables) setTableCount(tables.length);
     });
     return () => {
@@ -34,20 +41,25 @@ export default function HomePage() {
   }, []);
 
   return (
-    <main className="min-h-screen flex flex-col justify-between bg-gradient-to-br from-[#FAF7F2] via-[#FFF9EB] to-[#FEF2F2] p-6 sm:p-10">
+    <main
+      className="min-h-screen flex flex-col justify-between p-6 sm:p-10 transition-colors duration-200"
+      style={{ backgroundColor: theme.pageBg, color: theme.pageText }}
+    >
       <header className="max-w-5xl w-full mx-auto flex items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/images/mister-m-logo.svg"
+            src="/images/mister-m-logo.png"
             alt={storeName}
-            className="w-13 h-13 rounded-full shadow-md"
+            className="w-13 h-13 rounded-full shadow-md object-cover"
           />
           <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-stone-900">
+            <h1 className="text-xl font-extrabold tracking-tight" style={{ color: theme.pageText }}>
               {storeName}
             </h1>
-            <p className="text-xs font-medium text-stone-600">{subtitle}</p>
+            <p className="text-xs font-medium" style={{ color: theme.pageMuted }}>
+              {subtitle}
+            </p>
           </div>
         </div>
         <span className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#141110] text-amber-300 text-xs font-bold shadow-xs">
@@ -69,10 +81,10 @@ export default function HomePage() {
           <span className="inline-block px-3.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-xs font-extrabold uppercase tracking-wider">
             Autoatendimento na Mesa
           </span>
-          <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900">
-            Bem-vindo à <span className="text-[#B45309]">{storeName}</span>
+          <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight" style={{ color: theme.pageText }}>
+            Bem-vindo à <span style={{ color: theme.id === "preto-dourado" ? "#FACC15" : "#B45309" }}>{storeName}</span>
           </h2>
-          <p className="text-base sm:text-lg text-stone-600 max-w-2xl mx-auto">
+          <p className="text-base sm:text-lg max-w-2xl mx-auto" style={{ color: theme.pageMuted }}>
             Escolha como deseja acessar o sistema neste dispositivo. O cliente faz o pedido direto da mesa e o balcão recebe tudo na hora.
           </p>
         </div>

@@ -25,7 +25,8 @@ import {
   Product,
   StoreSettings,
 } from "@/types/orderflow";
-import { formatBRL, formatTime } from "@/lib/format";
+import { formatBRL, formatDateTime } from "@/lib/format";
+import { cacheThemeId, getStoreTheme } from "@/lib/themes";
 import { ProductImage } from "@/components/ProductImage";
 import { ProductModal } from "@/components/ProductModal";
 import { CartPanel, calculateCartItemTotal } from "@/components/CartPanel";
@@ -96,7 +97,12 @@ function CustomerPageContent() {
       setTables(tablesData);
       setCategories(menuData.categories);
       setProducts(menuData.products);
-      if (settingsData) setStoreSettings(settingsData);
+      if (settingsData) {
+        setStoreSettings(settingsData);
+        if (settingsData.themePreset) {
+          cacheThemeId(settingsData.themePreset);
+        }
+      }
       if (qrTableNumber !== null) {
         const matched = tablesData.find((t) => t.number === qrTableNumber);
         if (matched) {
@@ -129,7 +135,12 @@ function CustomerPageContent() {
         setTables(tablesData);
         setCategories(menuData.categories);
         setProducts(menuData.products);
-        if (settingsData) setStoreSettings(settingsData);
+        if (settingsData) {
+        setStoreSettings(settingsData);
+        if (settingsData.themePreset) {
+          cacheThemeId(settingsData.themePreset);
+        }
+      }
         if (qrTableNumber !== null) {
           const matched = tablesData.find((t) => t.number === qrTableNumber);
           if (matched) {
@@ -295,18 +306,24 @@ function CustomerPageContent() {
     storeSettings?.storeName && storeSettings.storeName !== "OrderFlow"
       ? storeSettings.storeName
       : "Mister M Gourmet";
+  const theme = getStoreTheme(storeSettings?.themePreset);
 
   if (loading) {
     return (
-      <main className="min-h-screen flex items-center justify-center p-6">
+      <main
+        className="min-h-screen flex items-center justify-center p-6"
+        style={{ backgroundColor: theme.pageBg, color: theme.pageText }}
+      >
         <div className="text-center space-y-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/images/mister-m-logo.svg"
+            src="/images/mister-m-logo.png"
             alt={displayStoreName}
-            className="w-14 h-14 rounded-full mx-auto animate-pulse"
+            className="w-14 h-14 rounded-full mx-auto animate-pulse object-cover"
           />
-          <p className="font-semibold text-stone-600">Carregando cardápio...</p>
+          <p className="font-semibold" style={{ color: theme.pageMuted }}>
+            Carregando cardápio...
+          </p>
         </div>
       </main>
     );
@@ -339,7 +356,10 @@ function CustomerPageContent() {
 
   if (step === "identify") {
     return (
-      <main className="min-h-screen bg-[#FAF7F2] p-4 sm:p-8 flex flex-col">
+      <main
+        className="min-h-screen p-4 sm:p-8 flex flex-col transition-colors duration-200"
+        style={{ backgroundColor: theme.pageBg }}
+      >
         <div className="max-w-3xl w-full mx-auto space-y-6">
           <div className="flex items-center justify-between">
             {!isTableLockedByQr && qrTableNumber === null ? (
@@ -351,17 +371,27 @@ function CustomerPageContent() {
                 Início
               </Link>
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-100 border border-amber-300 px-3.5 py-1.5 rounded-full">
+              <span
+                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-full border"
+                style={{
+                  backgroundColor: theme.badgeBg,
+                  color: theme.badgeText,
+                  borderColor: "rgba(0,0,0,0.12)",
+                }}
+              >
                 <QrCode className="w-3.5 h-3.5" />
                 Autoatendimento na Mesa
               </span>
             )}
-            <span className="inline-flex items-center gap-2 text-sm font-bold text-stone-900">
+            <span
+              className="inline-flex items-center gap-2 text-sm font-bold"
+              style={{ color: theme.pageText }}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/images/mister-m-logo.svg"
+                src="/images/mister-m-logo.png"
                 alt={displayStoreName}
-                className="w-7 h-7 rounded-full"
+                className="w-7 h-7 rounded-full object-cover"
               />
               {displayStoreName}
             </span>
@@ -505,7 +535,8 @@ function CustomerPageContent() {
 
             <button
               type="submit"
-              className="w-full h-15 rounded-2xl bg-[#141110] hover:bg-black active:scale-[0.99] text-amber-300 font-bold text-lg shadow-md transition"
+              style={{ backgroundColor: theme.primaryBg, color: theme.primaryText }}
+              className="w-full h-15 rounded-2xl hover:opacity-95 active:scale-[0.99] font-bold text-lg shadow-md transition"
             >
               Acessar Cardápio →
             </button>
@@ -517,7 +548,10 @@ function CustomerPageContent() {
 
   if (step === "confirmed" && confirmedOrder) {
     return (
-      <main className="min-h-screen bg-[#FAF7F2] p-4 sm:p-8 flex items-center justify-center">
+      <main
+        className="min-h-screen p-4 sm:p-8 flex items-center justify-center transition-colors duration-200"
+        style={{ backgroundColor: theme.pageBg }}
+      >
         <div className="max-w-lg w-full bg-white rounded-3xl border border-stone-200 shadow-lg p-7 sm:p-8 space-y-6 text-center">
           <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-9 h-9" />
@@ -531,7 +565,7 @@ function CustomerPageContent() {
               Pedido #{confirmedOrder.orderNumber}
             </h1>
             <p className="text-xs font-semibold text-stone-500">
-              Pedido recebido às {formatTime(confirmedOrder.createdAt)}
+              Pedido recebido em {formatDateTime(confirmedOrder.createdAt)}
             </p>
             <p className="text-sm text-stone-600 pt-1">
               Obrigado, <strong>{confirmedOrder.customerName}</strong>!{" "}
@@ -588,7 +622,8 @@ function CustomerPageContent() {
             <button
               type="button"
               onClick={() => handleNewOrder(true)}
-              className="flex-1 h-13 rounded-2xl bg-[#141110] hover:bg-black text-amber-300 font-bold text-sm transition"
+              style={{ backgroundColor: theme.primaryBg, color: theme.primaryText }}
+              className="flex-1 h-13 rounded-2xl hover:opacity-95 font-bold text-sm transition"
             >
               Fazer outro pedido nesta mesa
             </button>
@@ -606,35 +641,53 @@ function CustomerPageContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] flex flex-col">
+    <div
+      className="min-h-screen flex flex-col transition-colors duration-200"
+      style={{ backgroundColor: theme.pageBg }}
+    >
       {/* Sticky header */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-stone-200 px-4 sm:px-6 py-3.5">
+      <header
+        className="sticky top-0 z-30 backdrop-blur-sm border-b px-4 sm:px-6 py-3.5 transition-colors duration-200"
+        style={{
+          backgroundColor: theme.clientHeaderBg,
+          borderColor: theme.clientHeaderBorder,
+        }}
+      >
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setStep("identify")}
-              className="p-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700"
+              style={{
+                backgroundColor: theme.clientHeaderBackBg,
+                color: theme.clientHeaderBackText,
+              }}
+              className="p-2.5 rounded-xl hover:opacity-85 transition"
               title="Alterar mesa ou nome"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/mister-m-logo.svg"
+              src="/images/mister-m-logo.png"
               alt={displayStoreName}
-              className="w-10 h-10 rounded-full shrink-0"
+              className="w-10 h-10 rounded-full shrink-0 object-cover"
             />
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="font-extrabold text-stone-900 text-lg">
+                <h1
+                  className="font-extrabold text-lg"
+                  style={{ color: theme.clientHeaderText }}
+                >
                   {selectedTable?.name}
                 </h1>
                 {selectedTable && <AreaBadge area={selectedTable.area} />}
               </div>
-              <p className="text-xs text-stone-600">
+              <p className="text-xs" style={{ color: theme.clientHeaderSub }}>
                 {displayStoreName} • Cliente:{" "}
-                <strong className="text-stone-900">{customerName}</strong>
+                <strong style={{ color: theme.clientHeaderText }}>
+                  {customerName}
+                </strong>
               </p>
             </div>
           </div>
@@ -646,7 +699,7 @@ function CustomerPageContent() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar no cardápio..."
-              className="w-full h-11 rounded-2xl border border-stone-200 bg-stone-50 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-[#141110] focus:bg-white"
+              className="w-full h-11 rounded-2xl border border-stone-200 bg-white/95 text-stone-900 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
             />
           </div>
         </div>
@@ -660,9 +713,14 @@ function CustomerPageContent() {
             <button
               type="button"
               onClick={() => setActiveCategoryId("all")}
+              style={
+                activeCategoryId === "all"
+                  ? { backgroundColor: theme.primaryBg, color: theme.primaryText }
+                  : undefined
+              }
               className={`shrink-0 h-11 px-5 rounded-2xl text-sm font-bold transition ${
                 activeCategoryId === "all"
-                  ? "bg-[#141110] text-amber-300 shadow-sm"
+                  ? "shadow-sm"
                   : "bg-white border border-stone-200 text-stone-700 hover:bg-stone-50"
               }`}
             >
@@ -673,9 +731,14 @@ function CustomerPageContent() {
                 key={cat.id}
                 type="button"
                 onClick={() => setActiveCategoryId(cat.id)}
+                style={
+                  activeCategoryId === cat.id
+                    ? { backgroundColor: theme.primaryBg, color: theme.primaryText }
+                    : undefined
+                }
                 className={`shrink-0 h-11 px-5 rounded-2xl text-sm font-bold transition ${
                   activeCategoryId === cat.id
-                    ? "bg-[#141110] text-amber-300 shadow-sm"
+                    ? "shadow-sm"
                     : "bg-white border border-stone-200 text-stone-700 hover:bg-stone-50"
                 }`}
               >
@@ -705,7 +768,10 @@ function CustomerPageContent() {
                   />
                   <div className="flex-1 min-w-0 flex flex-col justify-between">
                     <div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-red-700">
+                      <span
+                        className="text-[11px] font-bold uppercase tracking-wider"
+                        style={{ color: theme.categoryTag }}
+                      >
                         {product.categoryName}
                       </span>
                       <h3 className="font-bold text-stone-900 text-base leading-snug mt-0.5">
@@ -722,7 +788,13 @@ function CustomerPageContent() {
                       <span className="font-extrabold text-base text-stone-900">
                         {formatBRL(product.price)}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-stone-900 bg-amber-100 group-hover:bg-[#141110] group-hover:text-amber-300 px-3 py-1.5 rounded-xl transition-colors">
+                      <span
+                        className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl transition-colors"
+                        style={{
+                          backgroundColor: theme.badgeBg,
+                          color: theme.badgeText,
+                        }}
+                      >
                         {product.customizationGroups.length > 0 && (
                           <Sparkles className="w-3.5 h-3.5" />
                         )}
@@ -750,6 +822,7 @@ function CustomerPageContent() {
               setSubmitError(null);
               setReviewOpen(true);
             }}
+            theme={theme}
           />
         </aside>
       </div>
@@ -760,7 +833,8 @@ function CustomerPageContent() {
           <button
             type="button"
             onClick={() => setMobileCartOpen(true)}
-            className="w-full h-14 rounded-2xl bg-[#141110] hover:bg-black text-amber-300 font-bold px-5 flex items-center justify-between shadow-lg"
+            style={{ backgroundColor: theme.primaryBg, color: theme.primaryText }}
+            className="w-full h-14 rounded-2xl hover:opacity-95 font-bold px-5 flex items-center justify-between shadow-lg"
           >
             <span className="flex items-center gap-2.5">
               <ShoppingBag className="w-5 h-5" />
@@ -795,6 +869,7 @@ function CustomerPageContent() {
                   setSubmitError(null);
                   setReviewOpen(true);
                 }}
+                theme={theme}
               />
             </div>
           </div>

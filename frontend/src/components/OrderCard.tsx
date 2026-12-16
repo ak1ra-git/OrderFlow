@@ -8,7 +8,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { Order, OrderStatus } from "@/types/orderflow";
-import { formatBRL, formatTime } from "@/lib/format";
+import { formatBRL, formatDateTime, formatTime } from "@/lib/format";
 import {
   AreaBadge,
   ConsumptionBadge,
@@ -36,6 +36,11 @@ export function OrderCard({
 }: OrderCardProps) {
   const isCanceled = order.status === "Cancelado";
   const isPaid = order.paymentStatus === "Pago";
+  const createdDay = new Date(order.createdAt).toLocaleDateString("pt-BR");
+  const formatFollowUp = (iso: string) =>
+    new Date(iso).toLocaleDateString("pt-BR") === createdDay
+      ? `às ${formatTime(iso)}`
+      : `em ${formatDateTime(iso)}`;
 
   return (
     <div
@@ -62,11 +67,11 @@ export function OrderCard({
           <p className="text-sm text-stone-700">
             Cliente: <strong className="text-stone-900">{order.customerName}</strong>
           </p>
-          <p className="text-xs text-stone-500 flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5" />
-            Recebido às {formatTime(order.createdAt)}
-            {order.readyAt && ` • Feito às ${formatTime(order.readyAt)}`}
-            {order.paidAt && ` • Pago às ${formatTime(order.paidAt)}`}
+          <p className="text-xs text-stone-500 flex flex-wrap items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5 shrink-0" />
+            Recebido em {formatDateTime(order.createdAt)}
+            {order.readyAt && ` • Feito ${formatFollowUp(order.readyAt)}`}
+            {order.paidAt && ` • Pago ${formatFollowUp(order.paidAt)}`}
           </p>
         </div>
 

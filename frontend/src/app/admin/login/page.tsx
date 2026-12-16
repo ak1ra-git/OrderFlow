@@ -48,9 +48,9 @@ export default function AdminLoginPage() {
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/mister-m-logo.svg"
+              src="/images/mister-m-logo.png"
               alt="Mister M Gourmet"
-              className="w-13 h-13 rounded-full shadow-sm"
+              className="w-13 h-13 rounded-full shadow-sm object-cover"
             />
             <div>
               <p className="text-xs font-extrabold uppercase tracking-wider text-amber-700">

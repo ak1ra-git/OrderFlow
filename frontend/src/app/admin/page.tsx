@@ -39,6 +39,7 @@ import {
 } from "@/types/orderflow";
 import { getLocalDateInput } from "@/lib/format";
 import { playNewOrderChime } from "@/lib/sound";
+import { cacheThemeId, getCachedThemeId, getStoreTheme } from "@/lib/themes";
 import { OrderCard } from "@/components/OrderCard";
 import { CancelOrderModal } from "@/components/CancelOrderModal";
 import { MenuConfigPanel } from "@/components/MenuConfigPanel";
@@ -51,6 +52,8 @@ export default function AdminDashboardPage() {
   const [authChecked, setAuthChecked] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTab>("pedidos");
   const [storeName, setStoreName] = useState("Mister M Gourmet");
+  const [themeId, setThemeId] = useState<string>("creme-gourmet");
+  const theme = getStoreTheme(themeId);
 
   // Realtime & audio
   const [rtState, setRtState] = useState<RealtimeConnectionState>("disconnected");
@@ -143,11 +146,18 @@ export default function AdminDashboardPage() {
           setFinFrom((prev) => prev || today);
           setFinTo((prev) => prev || today);
           setAuthChecked(true);
+          const cached = getCachedThemeId();
+          if (cached) setThemeId(cached);
           publicApi
             .getStoreSettings()
             .then((s) => {
-              if (active && s.storeName && s.storeName !== "OrderFlow") {
+              if (!active) return;
+              if (s.storeName && s.storeName !== "OrderFlow") {
                 setStoreName(s.storeName);
+              }
+              if (s.themePreset) {
+                setThemeId(s.themePreset);
+                cacheThemeId(s.themePreset);
               }
             })
             .catch(() => null);
@@ -394,8 +404,14 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] flex flex-col">
-      <header className="sticky top-0 z-30 bg-stone-900 text-white px-4 sm:px-6 py-3.5 shadow-md">
+    <div
+      className="min-h-screen flex flex-col transition-colors duration-200"
+      style={{ backgroundColor: theme.adminBg }}
+    >
+      <header
+        className="sticky top-0 z-30 px-4 sm:px-6 py-3.5 shadow-md transition-colors duration-200"
+        style={{ backgroundColor: theme.adminHeaderBg, color: theme.adminHeaderText }}
+      >
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link
@@ -405,9 +421,9 @@ export default function AdminDashboardPage() {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/images/mister-m-logo.svg"
+                src="/images/mister-m-logo.png"
                 alt={storeName}
-                className="w-11 h-11"
+                className="w-11 h-11 object-cover"
               />
             </Link>
             <div>
@@ -472,9 +488,14 @@ export default function AdminDashboardPage() {
           <button
             type="button"
             onClick={() => setActiveTab("pedidos")}
+            style={
+              activeTab === "pedidos"
+                ? { backgroundColor: theme.adminTabActiveBg, color: theme.adminTabActiveText }
+                : undefined
+            }
             className={`h-11 px-4 rounded-xl text-sm font-bold flex items-center gap-2 shrink-0 transition ${
               activeTab === "pedidos"
-                ? "bg-amber-400 text-stone-950"
+                ? ""
                 : "bg-white/10 text-stone-200 hover:bg-white/15"
             }`}
           >
@@ -496,9 +517,14 @@ export default function AdminDashboardPage() {
           <button
             type="button"
             onClick={() => setActiveTab("historico")}
+            style={
+              activeTab === "historico"
+                ? { backgroundColor: theme.adminTabActiveBg, color: theme.adminTabActiveText }
+                : undefined
+            }
             className={`h-11 px-4 rounded-xl text-sm font-bold flex items-center gap-2 shrink-0 transition ${
               activeTab === "historico"
-                ? "bg-amber-400 text-stone-950"
+                ? ""
                 : "bg-white/10 text-stone-200 hover:bg-white/15"
             }`}
           >
@@ -509,9 +535,14 @@ export default function AdminDashboardPage() {
           <button
             type="button"
             onClick={() => setActiveTab("financeiro")}
+            style={
+              activeTab === "financeiro"
+                ? { backgroundColor: theme.adminTabActiveBg, color: theme.adminTabActiveText }
+                : undefined
+            }
             className={`h-11 px-4 rounded-xl text-sm font-bold flex items-center gap-2 shrink-0 transition ${
               activeTab === "financeiro"
-                ? "bg-amber-400 text-stone-950"
+                ? ""
                 : "bg-white/10 text-stone-200 hover:bg-white/15"
             }`}
           >
@@ -522,9 +553,14 @@ export default function AdminDashboardPage() {
           <button
             type="button"
             onClick={() => setActiveTab("cardapio")}
+            style={
+              activeTab === "cardapio"
+                ? { backgroundColor: theme.adminTabActiveBg, color: theme.adminTabActiveText }
+                : undefined
+            }
             className={`h-11 px-4 rounded-xl text-sm font-bold flex items-center gap-2 shrink-0 transition ${
               activeTab === "cardapio"
-                ? "bg-amber-400 text-stone-950"
+                ? ""
                 : "bg-white/10 text-stone-200 hover:bg-white/15"
             }`}
           >
@@ -808,7 +844,13 @@ export default function AdminDashboardPage() {
         )}
 
         {activeTab === "cardapio" && (
-          <MenuConfigPanel onStoreNameChanged={setStoreName} />
+          <MenuConfigPanel
+            onStoreNameChanged={setStoreName}
+            onThemeChanged={(next) => {
+              setThemeId(next);
+              cacheThemeId(next);
+            }}
+          />
         )}
       </main>
 

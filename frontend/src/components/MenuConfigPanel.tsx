@@ -12,6 +12,7 @@ import {
   Layers,
   Loader2,
   MapPin,
+  Palette,
   Plus,
   Printer,
   QrCode,
@@ -24,6 +25,7 @@ import {
 } from "lucide-react";
 import { TableQrModal } from "@/components/TableQrModal";
 import { compressProductImage } from "@/lib/imageCompression";
+import { STORE_THEMES, cacheThemeId, getStoreTheme } from "@/lib/themes";
 import {
   adminApi,
   ApiError,
@@ -46,14 +48,14 @@ import { ProductImage } from "@/components/ProductImage";
 import { AreaBadge } from "@/components/StatusBadge";
 
 const PRESET_IMAGES = [
-  { label: "Morango do Amor", url: "/images/products/morango.svg" },
-  { label: "Açaí", url: "/images/products/acai.svg" },
-  { label: "Hambúrguer", url: "/images/products/burger.svg" },
-  { label: "Sanduíche", url: "/images/products/sandwich.svg" },
-  { label: "Batata Frita", url: "/images/products/fries.svg" },
-  { label: "Salgado", url: "/images/products/snack.svg" },
-  { label: "Suco", url: "/images/products/juice.svg" },
+  { label: "Morango do Amor", url: "/images/products/morango-do-amor.jpg" },
+  { label: "Creme de Amora", url: "/images/products/creme-de-amora.jpg" },
+  { label: "Açaí Batido", url: "/images/products/acai-batido.jpg" },
+  { label: "Potes Viagem", url: "/images/products/potes-viagem.jpg" },
+  { label: "Mister Burguer 01", url: "/images/products/mister-burguer-01.jpg" },
+  { label: "Mister Burguer 02", url: "/images/products/mister-burguer-02.jpg" },
   { label: "Refrigerante", url: "/images/products/soda.svg" },
+  { label: "Suco / Café", url: "/images/products/juice.svg" },
   { label: "Água", url: "/images/products/water.svg" },
 ];
 
@@ -61,8 +63,10 @@ type SubTab = "produtos" | "categorias" | "personalizacoes" | "mesas" | "loja";
 
 export function MenuConfigPanel({
   onStoreNameChanged,
+  onThemeChanged,
 }: {
   onStoreNameChanged?: (name: string) => void;
+  onThemeChanged?: (themeId: string) => void;
 }) {
   const [subTab, setSubTab] = useState<SubTab>("produtos");
   const [categories, setCategories] = useState<Category[]>([]);
@@ -74,6 +78,7 @@ export function MenuConfigPanel({
     "Morango do Amor • Açaí & Burguer Artesanal"
   );
   const [isAcceptingOrders, setIsAcceptingOrders] = useState(true);
+  const [themePreset, setThemePreset] = useState("creme-gourmet");
   const [savingStore, setSavingStore] = useState(false);
   const [storeSavedMsg, setStoreSavedMsg] = useState<string | null>(null);
   const [backingUp, setBackingUp] = useState(false);
@@ -142,6 +147,7 @@ export function MenuConfigPanel({
           setStoreName(settings.storeName);
           setStoreSubtitle(settings.subtitle ?? "");
           setIsAcceptingOrders(settings.isAcceptingOrders);
+          setThemePreset(getStoreTheme(settings.themePreset).id);
         }
       })
       .catch((err) => {
@@ -629,12 +635,17 @@ export function MenuConfigPanel({
                   storeName: storeName.trim(),
                   subtitle: storeSubtitle.trim() || null,
                   isAcceptingOrders,
+                  themePreset,
                 });
                 setStoreName(updated.storeName);
                 setStoreSubtitle(updated.subtitle ?? "");
                 setIsAcceptingOrders(updated.isAcceptingOrders);
+                const resolvedTheme = getStoreTheme(updated.themePreset).id;
+                setThemePreset(resolvedTheme);
+                cacheThemeId(resolvedTheme);
                 onStoreNameChanged?.(updated.storeName);
-                setStoreSavedMsg("Configurações da loja salvas com sucesso.");
+                onThemeChanged?.(resolvedTheme);
+                setStoreSavedMsg("Configurações e tema da loja salvos com sucesso.");
               } catch (err) {
                 setError(err instanceof ApiError ? err.message : "Erro ao salvar configurações.");
               } finally {
@@ -693,6 +704,54 @@ export function MenuConfigPanel({
                 </span>
               </span>
             </label>
+
+            <div className="pt-2 space-y-2.5">
+              <label className="text-xs font-semibold text-stone-700 flex items-center gap-1.5">
+                <Palette className="w-4 h-4 text-purple-700" />
+                Tema de cores (Cardápio do cliente e Admin)
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {STORE_THEMES.map((t) => {
+                  const selected = themePreset === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        setThemePreset(t.id);
+                        onThemeChanged?.(t.id);
+                      }}
+                      className={`text-left p-3 rounded-2xl border-2 transition ${
+                        selected
+                          ? "border-purple-700 bg-purple-50/70 shadow-xs"
+                          : "border-stone-200 hover:border-stone-300 bg-white"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-stone-900">
+                          {t.name}
+                        </span>
+                        <span className="flex items-center gap-1 shrink-0">
+                          {t.swatches.map((hex, idx) => (
+                            <span
+                              key={`${t.id}-${idx}`}
+                              className="w-4 h-4 rounded-full border border-stone-300"
+                              style={{ backgroundColor: hex }}
+                            />
+                          ))}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-stone-500 mt-1 leading-snug">
+                        {t.description}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-stone-500">
+                Toque em um tema para pré-visualizar aqui no painel e clique em <strong>Salvar Configurações</strong> para aplicar no cardápio dos clientes.
+              </p>
+            </div>
 
             {storeSavedMsg && (
               <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs font-semibold text-emerald-800">

@@ -74,17 +74,21 @@ export function TableQrModal({
     const win = window.open("", "_blank", "width=960,height=720");
     if (!win) return;
 
+    const logoUrl = `${window.location.origin}/images/mister-m-logo.png`;
     const cardsHtml = items
       .map(
         (item) => `
       <div class="qr-card">
         <div class="qr-head">
-          <div class="qr-store">${escapeHtml(storeName)}</div>
-          <div class="qr-sub">Cardápio Digital</div>
+          <img class="qr-logo" src="${escapeHtml(logoUrl)}" alt="${escapeHtml(storeName)}" />
+          <div>
+            <div class="qr-store">${escapeHtml(storeName)}</div>
+            <div class="qr-sub">Cardápio Digital</div>
+          </div>
         </div>
         <div class="qr-table">${escapeHtml(item.table.name)}</div>
         <div class="qr-area">Área ${escapeHtml(item.table.area)}</div>
-        <img src="${item.dataUrl}" alt="${escapeHtml(item.table.name)}" />
+        <img class="qr-code" src="${item.dataUrl}" alt="${escapeHtml(item.table.name)}" />
         <div class="qr-cta">Aponte a câmera do celular para fazer seu pedido</div>
         <div class="qr-url">${escapeHtml(item.url)}</div>
       </div>`
@@ -119,12 +123,18 @@ export function TableQrModal({
       border-radius: 12px;
       padding: 8px 12px;
       margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: left;
     }
+    .qr-logo { width: 38px; height: 38px; border-radius: 9999px; object-fit: cover; flex-shrink: 0; border: 1px solid rgba(250, 204, 21, 0.4); }
     .qr-store { font-weight: 900; font-size: 16px; }
     .qr-sub { font-size: 11px; color: #E7E5E4; }
     .qr-table { font-weight: 900; font-size: 24px; margin-top: 4px; }
     .qr-area { font-size: 12px; font-weight: 700; color: #B45309; margin-bottom: 8px; }
-    .qr-card img { width: 175px; height: 175px; border-radius: 12px; border: 1px solid #E7E5E4; background: #fff; padding: 6px; }
+    .qr-card img.qr-code { width: 175px; height: 175px; border-radius: 12px; border: 1px solid #E7E5E4; background: #fff; padding: 6px; }
     .qr-cta { font-size: 12px; font-weight: 700; margin-top: 8px; }
     .qr-url { font-size: 9px; color: #78716C; margin-top: 4px; word-break: break-all; }
   </style>
@@ -187,9 +197,17 @@ export function TableQrModal({
                   key={item.table.id}
                   className="rounded-3xl border-2 border-[#141110] bg-[#FAF7F2] p-5 text-center space-y-3"
                 >
-                  <div className="rounded-2xl bg-[#141110] text-amber-300 px-3 py-2">
-                    <p className="font-extrabold text-sm">{storeName}</p>
-                    <p className="text-[11px] text-stone-300">Cardápio Digital</p>
+                  <div className="rounded-2xl bg-[#141110] text-amber-300 px-3 py-2 flex items-center justify-center gap-2.5 text-left">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/mister-m-logo.png"
+                      alt={storeName}
+                      className="w-9 h-9 rounded-full object-cover border border-amber-400/40 shrink-0"
+                    />
+                    <div>
+                      <p className="font-extrabold text-sm leading-tight">{storeName}</p>
+                      <p className="text-[11px] text-stone-300">Cardápio Digital</p>
+                    </div>
                   </div>
 
                   <div>

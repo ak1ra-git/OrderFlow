@@ -152,6 +152,7 @@ public class OrderFlowDbContext : DbContext, IOrderFlowDbContext
             entity.Property(e => e.Id).ValueGeneratedNever();
             entity.Property(e => e.StoreName).HasMaxLength(120).IsRequired();
             entity.Property(e => e.Subtitle).HasMaxLength(200);
+            entity.Property(e => e.ThemePreset).HasMaxLength(50).IsRequired();
             entity.Property(e => e.AdminPasswordHash).HasMaxLength(300);
         });
 

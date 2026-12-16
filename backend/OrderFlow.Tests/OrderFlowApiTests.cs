@@ -107,7 +107,7 @@ public class OrderFlowApiTests : IClassFixture<OrderFlowWebFactory>
         var adminClient = await CreateAdminClientAsync();
 
         var menu = await publicClient.GetFromJsonAsync<MenuResponseDto>("/api/menu", JsonOptions);
-        var acai = menu!.Products.First(p => p.Name.Contains("Açaí Tradicional"));
+        var acai = menu!.Products.First(p => p.Name.Contains("Açaí Batido"));
         var extraOption = acai.CustomizationGroups
             .SelectMany(g => g.Options)
             .First(o => o.PriceDelta > 0);
@@ -303,11 +303,13 @@ public class OrderFlowApiTests : IClassFixture<OrderFlowWebFactory>
         Assert.NotNull(initialStore);
         Assert.True(initialStore!.IsAcceptingOrders);
 
-        // Update store name to Mister M and pause orders
+        // Update store name to Mister M, set theme, and pause orders
         var updateResp = await adminClient.PutAsJsonAsync(
             "/api/admin/store",
-            new UpdateStoreSettingsRequest("Mister M", "Lanchonete & Açaíteria", false));
+            new UpdateStoreSettingsRequest("Mister M", "Lanchonete & Açaíteria", false, "amarelo-solar"));
         updateResp.EnsureSuccessStatusCode();
+        var updatedStore = await updateResp.Content.ReadFromJsonAsync<StoreSettingsDto>(JsonOptions);
+        Assert.Equal("amarelo-solar", updatedStore?.ThemePreset);
 
         var menu = await publicClient.GetFromJsonAsync<MenuResponseDto>("/api/menu", JsonOptions);
         var product = menu!.Products.First(p => p.CustomizationGroups.Count == 0);

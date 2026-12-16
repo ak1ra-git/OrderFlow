@@ -11,148 +11,325 @@ public static class DatabaseSeeder
         await SeedStoreSettingsAsync(db, ct);
         await SeedTablesAsync(db, ct);
 
-        if (await db.Categories.AnyAsync(ct))
+        var hasCategories = await db.Categories.AnyAsync(ct);
+        if (hasCategories)
         {
-            return;
+            var isUntouchedDemoSeed =
+                await db.Categories.AnyAsync(c => c.Name == "Açaí & Tigelas", ct) &&
+                await db.Categories.AnyAsync(c => c.Name == "Porções & Salgados", ct) &&
+                !await db.Categories.AnyAsync(c => c.Name == "Taças Especiais", ct);
+
+            if (!isUntouchedDemoSeed)
+            {
+                return;
+            }
+
+            // Substitui apenas o cardápio genérico inicial pelo cardápio oficial da Mister M,
+            // preservando pedidos históricos, mesas, despesas e configurações da loja.
+            db.ProductCustomizationGroups.RemoveRange(await db.ProductCustomizationGroups.ToListAsync(ct));
+            db.Products.RemoveRange(await db.Products.ToListAsync(ct));
+            db.CustomizationOptions.RemoveRange(await db.CustomizationOptions.ToListAsync(ct));
+            db.CustomizationGroups.RemoveRange(await db.CustomizationGroups.ToListAsync(ct));
+            db.Categories.RemoveRange(await db.Categories.ToListAsync(ct));
+            await db.SaveChangesAsync(ct);
         }
 
-        var catAcai = new Category
+        var catTacas = new Category
         {
-            Name = "Açaí & Tigelas",
-            Description = "Açaí cremoso montado na hora do seu jeito",
+            Name = "Taças Especiais",
+            Description = "Tudo feito na hora! Morango do Amor, Creme de Amora e Açaí Batido",
             DisplayOrder = 1,
             IsActive = true
         };
-        var catLanches = new Category
+        var catViagem = new Category
         {
-            Name = "Lanches Artesanais",
-            Description = "Hambúrgueres e sanduíches preparados na chapa",
+            Name = "Copos e Potes Para Viagem",
+            Description = "Monte seu copo ou pote para levar com você",
             DisplayOrder = 2,
             IsActive = true
         };
-        var catPorcoes = new Category
+        var catBurguer = new Category
         {
-            Name = "Porções & Salgados",
-            Description = "Para compartilhar na mesa ou petiscar",
+            Name = "Mister Burguer",
+            Description = "Pão de brioche artesanal, smash 200g e 01 Guaravita grátis!",
             DisplayOrder = 3,
             IsActive = true
         };
-        var catBebidas = new Category
+        var catQuentes = new Category
+        {
+            Name = "Bebidas Quentes",
+            Description = "Cafés, cappuccinos e chocolates quentes",
+            DisplayOrder = 4,
+            IsActive = true
+        };
+        var catGeladas = new Category
         {
             Name = "Bebidas",
-            Description = "Sucos naturais, refrigerantes e águas",
-            DisplayOrder = 4,
+            Description = "Refrigerantes, sucos, chás e águas bem gelados",
+            DisplayOrder = 5,
             IsActive = true
         };
 
-        db.Categories.AddRange(catAcai, catLanches, catPorcoes, catBebidas);
+        db.Categories.AddRange(catTacas, catViagem, catBurguer, catQuentes, catGeladas);
 
-        var grpGranola = new CustomizationGroup
+        var grpTamanhoTaca = new CustomizationGroup
         {
-            Name = "Granola",
-            Description = "Escolha como prefere a granola",
-            IsRequired = false,
-            MinSelections = 0,
+            Name = "Tamanho da Taça",
+            Description = "Escolha o tamanho (250ml, 350ml ou 500ml)",
+            IsRequired = true,
+            MinSelections = 1,
             MaxSelections = 1,
             DisplayOrder = 1,
             IsActive = true,
             Options =
             {
-                new CustomizationOption { Name = "Granola tradicional", PriceDelta = 0m, DisplayOrder = 1 },
-                new CustomizationOption { Name = "Pouca granola", PriceDelta = 0m, DisplayOrder = 2 },
-                new CustomizationOption { Name = "Sem granola", PriceDelta = 0m, DisplayOrder = 3 },
-                new CustomizationOption { Name = "Granola extra", PriceDelta = 3.00m, DisplayOrder = 4 }
+                new CustomizationOption { Name = "250ml", PriceDelta = 0m, DisplayOrder = 1 },
+                new CustomizationOption { Name = "350ml", PriceDelta = 3.00m, DisplayOrder = 2 },
+                new CustomizationOption { Name = "500ml", PriceDelta = 13.00m, DisplayOrder = 3 }
             }
         };
 
-        var grpCalda = new CustomizationGroup
+        var grpTamanhoAcai = new CustomizationGroup
         {
-            Name = "Calda",
-            Description = "Escolha a cobertura do seu açaí",
-            IsRequired = false,
-            MinSelections = 0,
+            Name = "Tamanho do Açaí",
+            Description = "Escolha o tamanho (250ml, 350ml ou 500ml)",
+            IsRequired = true,
+            MinSelections = 1,
             MaxSelections = 1,
             DisplayOrder = 2,
             IsActive = true,
             Options =
             {
-                new CustomizationOption { Name = "Sem calda", PriceDelta = 0m, DisplayOrder = 1 },
-                new CustomizationOption { Name = "Calda de morango", PriceDelta = 0m, DisplayOrder = 2 },
-                new CustomizationOption { Name = "Calda de chocolate", PriceDelta = 0m, DisplayOrder = 3 },
-                new CustomizationOption { Name = "Leite condensado", PriceDelta = 2.50m, DisplayOrder = 4 }
+                new CustomizationOption { Name = "250ml", PriceDelta = 0m, DisplayOrder = 1 },
+                new CustomizationOption { Name = "350ml", PriceDelta = 5.00m, DisplayOrder = 2 },
+                new CustomizationOption { Name = "500ml", PriceDelta = 15.00m, DisplayOrder = 3 }
             }
         };
 
-        var grpAdicionaisAcai = new CustomizationGroup
+        var grpSaborViagem = new CustomizationGroup
         {
-            Name = "Adicionais",
-            Description = "Turbine seu açaí com até 4 adicionais",
-            IsRequired = false,
-            MinSelections = 0,
-            MaxSelections = 4,
+            Name = "Sabor Principal",
+            Description = "Escolha a base do seu copo ou pote",
+            IsRequired = true,
+            MinSelections = 1,
+            MaxSelections = 1,
             DisplayOrder = 3,
             IsActive = true,
             Options =
             {
-                new CustomizationOption { Name = "Banana em rodelas", PriceDelta = 2.00m, DisplayOrder = 1 },
-                new CustomizationOption { Name = "Morango fresco", PriceDelta = 4.00m, DisplayOrder = 2 },
-                new CustomizationOption { Name = "Leite em pó", PriceDelta = 3.00m, DisplayOrder = 3 },
-                new CustomizationOption { Name = "Paçoca", PriceDelta = 2.50m, DisplayOrder = 4 },
-                new CustomizationOption { Name = "Creme de avelã", PriceDelta = 5.50m, DisplayOrder = 5 }
+                new CustomizationOption { Name = "Açaí Batido", PriceDelta = 0m, DisplayOrder = 1 },
+                new CustomizationOption { Name = "Creme de Amora", PriceDelta = 0m, DisplayOrder = 2 },
+                new CustomizationOption { Name = "Morango do Amor", PriceDelta = 0m, DisplayOrder = 3 }
             }
         };
 
-        var grpLancheCustom = new CustomizationGroup
+        var grpConfeitos = new CustomizationGroup
         {
-            Name = "Personalização do Lanche",
-            Description = "Ajuste os ingredientes ou adicione extras",
+            Name = "Confeitos Açaí",
+            Description = "Monte com seus confeitos favoritos",
             IsRequired = false,
             MinSelections = 0,
-            MaxSelections = 5,
+            MaxSelections = 12,
             DisplayOrder = 4,
             IsActive = true,
             Options =
             {
-                new CustomizationOption { Name = "Sem cebola", PriceDelta = 0m, DisplayOrder = 1 },
-                new CustomizationOption { Name = "Sem tomate", PriceDelta = 0m, DisplayOrder = 2 },
-                new CustomizationOption { Name = "Sem maionese", PriceDelta = 0m, DisplayOrder = 3 },
-                new CustomizationOption { Name = "Bacon crocante extra", PriceDelta = 4.50m, DisplayOrder = 4 },
-                new CustomizationOption { Name = "Queijo cheddar extra", PriceDelta = 3.50m, DisplayOrder = 5 }
+                new CustomizationOption { Name = "Granola", PriceDelta = 0m, DisplayOrder = 1 },
+                new CustomizationOption { Name = "Paçoca", PriceDelta = 0m, DisplayOrder = 2 },
+                new CustomizationOption { Name = "Amendoim Picado", PriceDelta = 0m, DisplayOrder = 3 },
+                new CustomizationOption { Name = "Leite Ninho", PriceDelta = 0m, DisplayOrder = 4 },
+                new CustomizationOption { Name = "Amendoim Meia banda", PriceDelta = 0m, DisplayOrder = 5 },
+                new CustomizationOption { Name = "Sucrilhos Moça Flakes", PriceDelta = 0m, DisplayOrder = 6 },
+                new CustomizationOption { Name = "Chocoball", PriceDelta = 0m, DisplayOrder = 7 },
+                new CustomizationOption { Name = "Granulados", PriceDelta = 0m, DisplayOrder = 8 },
+                new CustomizationOption { Name = "Cookie Branco", PriceDelta = 0m, DisplayOrder = 9 },
+                new CustomizationOption { Name = "Cookie Preto", PriceDelta = 0m, DisplayOrder = 10 },
+                new CustomizationOption { Name = "Marshmallow", PriceDelta = 0m, DisplayOrder = 11 },
+                new CustomizationOption { Name = "Confete", PriceDelta = 0m, DisplayOrder = 12 }
             }
         };
 
-        var grpBebida = new CustomizationGroup
+        var grpAdicionaisExtras = new CustomizationGroup
         {
-            Name = "Preparo da Bebida",
-            Description = "Preferências de gelo e açúcar",
+            Name = "Adicionais Extras",
+            Description = "Monte do seu jeito",
             IsRequired = false,
             MinSelections = 0,
-            MaxSelections = 2,
+            MaxSelections = 10,
             DisplayOrder = 5,
             IsActive = true,
             Options =
             {
-                new CustomizationOption { Name = "Com gelo e limão", PriceDelta = 0m, DisplayOrder = 1 },
-                new CustomizationOption { Name = "Sem gelo", PriceDelta = 0m, DisplayOrder = 2 },
-                new CustomizationOption { Name = "Sem açúcar", PriceDelta = 0m, DisplayOrder = 3 }
+                new CustomizationOption { Name = "Nutella", PriceDelta = 5.00m, DisplayOrder = 1 },
+                new CustomizationOption { Name = "Chantilly", PriceDelta = 5.00m, DisplayOrder = 2 },
+                new CustomizationOption { Name = "Frutas (Morango ou Banana)", PriceDelta = 5.00m, DisplayOrder = 3 },
+                new CustomizationOption { Name = "Ovomaltine", PriceDelta = 5.00m, DisplayOrder = 4 },
+                new CustomizationOption { Name = "Kinder Bueno", PriceDelta = 10.00m, DisplayOrder = 5 },
+                new CustomizationOption { Name = "Kit Kat", PriceDelta = 10.00m, DisplayOrder = 6 },
+                new CustomizationOption { Name = "Bis", PriceDelta = 10.00m, DisplayOrder = 7 },
+                new CustomizationOption { Name = "Ferrero Rocher", PriceDelta = 10.00m, DisplayOrder = 8 },
+                new CustomizationOption { Name = "Raffaello", PriceDelta = 10.00m, DisplayOrder = 9 },
+                new CustomizationOption { Name = "Galak", PriceDelta = 10.00m, DisplayOrder = 10 }
             }
         };
 
-        db.CustomizationGroups.AddRange(grpGranola, grpCalda, grpAdicionaisAcai, grpLancheCustom, grpBebida);
+        var grpMolhosBurguer = new CustomizationGroup
+        {
+            Name = "Acompanhamento de Molhos",
+            Description = "Escolha os molhos para acompanhar seu burguer",
+            IsRequired = false,
+            MinSelections = 0,
+            MaxSelections = 4,
+            DisplayOrder = 6,
+            IsActive = true,
+            Options =
+            {
+                new CustomizationOption { Name = "Barbecue", PriceDelta = 0m, DisplayOrder = 1 },
+                new CustomizationOption { Name = "Ketchup", PriceDelta = 0m, DisplayOrder = 2 },
+                new CustomizationOption { Name = "Maionese", PriceDelta = 0m, DisplayOrder = 3 },
+                new CustomizationOption { Name = "Mostarda", PriceDelta = 0m, DisplayOrder = 4 }
+            }
+        };
+
+        var grpRetirarBurguer = new CustomizationGroup
+        {
+            Name = "Retirar Ingredientes",
+            Description = "Seu hambúrguer, do seu jeito",
+            IsRequired = false,
+            MinSelections = 0,
+            MaxSelections = 6,
+            DisplayOrder = 7,
+            IsActive = true,
+            Options =
+            {
+                new CustomizationOption { Name = "Sem cebola roxa", PriceDelta = 0m, DisplayOrder = 1 },
+                new CustomizationOption { Name = "Sem tomate", PriceDelta = 0m, DisplayOrder = 2 },
+                new CustomizationOption { Name = "Sem alface", PriceDelta = 0m, DisplayOrder = 3 },
+                new CustomizationOption { Name = "Sem bacon", PriceDelta = 0m, DisplayOrder = 4 },
+                new CustomizationOption { Name = "Sem queijo cheddar", PriceDelta = 0m, DisplayOrder = 5 },
+                new CustomizationOption { Name = "Sem molho especial", PriceDelta = 0m, DisplayOrder = 6 }
+            }
+        };
+
+        db.CustomizationGroups.AddRange(
+            grpTamanhoTaca,
+            grpTamanhoAcai,
+            grpSaborViagem,
+            grpConfeitos,
+            grpAdicionaisExtras,
+            grpMolhosBurguer,
+            grpRetirarBurguer);
 
         var products = new List<Product>
         {
-            CreateProduct(catAcai.Id, "Açaí Tradicional 300ml", "Açaí batido puro e cremoso servido no copo.", 16.00m, 6.50m, "/images/products/acai.svg", 1, grpGranola, grpCalda, grpAdicionaisAcai),
-            CreateProduct(catAcai.Id, "Açaí Turbo 500ml", "Porção generosa de açaí para matar a fome.", 23.00m, 9.20m, "/images/products/acai.svg", 2, grpGranola, grpCalda, grpAdicionaisAcai),
-            CreateProduct(catAcai.Id, "Tigela Bowl da Casa 700ml", "Nossa maior tigela de açaí para montar como quiser.", 31.00m, 12.50m, "/images/products/acai.svg", 3, grpGranola, grpCalda, grpAdicionaisAcai),
-            CreateProduct(catLanches.Id, "X-Salada Artesanal", "Pão brioche, hambúrguer 150g, queijo prato, alface, tomate e maionese verde.", 24.90m, 10.50m, "/images/products/burger.svg", 1, grpLancheCustom),
-            CreateProduct(catLanches.Id, "X-Bacon Cheddar", "Pão brioche, hambúrguer 150g, cheddar cremoso, bacon crocante e cebola caramelizada.", 29.90m, 12.80m, "/images/products/burger.svg", 2, grpLancheCustom),
-            CreateProduct(catLanches.Id, "Misto Quente na Chapa", "Pão de forma artesanal tostado na manteiga com presunto e queijo derretido.", 14.50m, 5.80m, "/images/products/sandwich.svg", 3, grpLancheCustom),
-            CreateProduct(catPorcoes.Id, "Batata Frita Crocante", "Porção individual ou para dividir (350g) sequinha e crocante.", 19.00m, 6.20m, "/images/products/fries.svg", 1),
-            CreateProduct(catPorcoes.Id, "Coxinha de Frango com Catupiry", "Massa leve e crocante recheada com frango desfiado e requeijão.", 9.50m, 3.40m, "/images/products/snack.svg", 2),
-            CreateProduct(catBebidas.Id, "Suco Natural de Laranja 400ml", "Espremido na hora, 100% fruta.", 10.00m, 3.50m, "/images/products/juice.svg", 1, grpBebida),
-            CreateProduct(catBebidas.Id, "Refrigerante Lata 350ml", "Coca-Cola, Guaraná Antarctica ou Sprite bem gelado.", 7.00m, 3.10m, "/images/products/soda.svg", 2, grpBebida),
-            CreateProduct(catBebidas.Id, "Água Mineral Sem Gás 500ml", "Garrafa 500ml gelada.", 4.50m, 1.20m, "/images/products/water.svg", 3)
+            // Taças Especiais
+            CreateProduct(
+                catTacas.Id,
+                "Morango do Amor",
+                "Taça especial preparada na hora. 250ml (R$ 12), 350ml (R$ 15) ou 500ml (R$ 25).",
+                12.00m,
+                5.00m,
+                "/images/products/morango-do-amor.jpg",
+                1,
+                grpTamanhoTaca, grpConfeitos, grpAdicionaisExtras),
+            CreateProduct(
+                catTacas.Id,
+                "Creme de Amora",
+                "Creme especial de amora feito na hora. 250ml (R$ 12), 350ml (R$ 15) ou 500ml (R$ 25).",
+                12.00m,
+                5.00m,
+                "/images/products/creme-de-amora.jpg",
+                2,
+                grpTamanhoTaca, grpConfeitos, grpAdicionaisExtras),
+            CreateProduct(
+                catTacas.Id,
+                "Açaí Batido",
+                "Açaí batido cremoso na hora. 250ml (R$ 10), 350ml (R$ 15) ou 500ml (R$ 25).",
+                10.00m,
+                4.20m,
+                "/images/products/acai-batido.jpg",
+                3,
+                grpTamanhoAcai, grpConfeitos, grpAdicionaisExtras),
+
+            // Copos e Potes Para Viagem
+            CreateProduct(
+                catViagem.Id,
+                "Copo 400ml Para Viagem",
+                "Copo lacrado 400ml para levar com você.",
+                20.00m,
+                8.00m,
+                "/images/products/potes-viagem.jpg",
+                1,
+                grpSaborViagem, grpConfeitos, grpAdicionaisExtras),
+            CreateProduct(
+                catViagem.Id,
+                "Copo 500ml Para Viagem",
+                "Copo lacrado 500ml para levar com você.",
+                25.00m,
+                10.00m,
+                "/images/products/potes-viagem.jpg",
+                2,
+                grpSaborViagem, grpConfeitos, grpAdicionaisExtras),
+            CreateProduct(
+                catViagem.Id,
+                "Pote 750ml Para Viagem",
+                "Pote lacrado 750ml para levar e compartilhar.",
+                30.00m,
+                12.50m,
+                "/images/products/potes-viagem.jpg",
+                3,
+                grpSaborViagem, grpConfeitos, grpAdicionaisExtras),
+            CreateProduct(
+                catViagem.Id,
+                "Pote 1 Litro Para Viagem",
+                "Pote família 1 Litro lacrado para viagem.",
+                45.00m,
+                18.50m,
+                "/images/products/potes-viagem.jpg",
+                4,
+                grpSaborViagem, grpConfeitos, grpAdicionaisExtras),
+
+            // Mister Burguer
+            CreateProduct(
+                catBurguer.Id,
+                "Mister Burguer 01",
+                "Pão de Brioche, 01 Smash 200g, Bacon, Queijo Cheddar, Alface, Tomate, Cebola roxa e Molho especial. Grátis: 01 Guaravita!",
+                35.00m,
+                14.00m,
+                "/images/products/mister-burguer-01.jpg",
+                1,
+                grpMolhosBurguer, grpRetirarBurguer),
+            CreateProduct(
+                catBurguer.Id,
+                "Mister Burguer 02",
+                "Pão de Brioche, 02 Smash 200g cada, Bacon, Queijo Cheddar, Alface, Tomate, Cebola roxa e Molho especial. Grátis: 01 Guaravita!",
+                50.00m,
+                20.00m,
+                "/images/products/mister-burguer-02.jpg",
+                2,
+                grpMolhosBurguer, grpRetirarBurguer),
+
+            // Bebidas Quentes
+            CreateProduct(catQuentes.Id, "Cappuccino", "Bebida quente cremosa preparada na hora.", 10.00m, 3.00m, "/images/products/juice.svg", 1),
+            CreateProduct(catQuentes.Id, "Cappuccino Especial", "Versão especial mais cremosa e encorpada.", 15.00m, 4.50m, "/images/products/juice.svg", 2),
+            CreateProduct(catQuentes.Id, "Moccaccino", "Combinação clássica de café, leite e chocolate.", 10.00m, 3.00m, "/images/products/juice.svg", 3),
+            CreateProduct(catQuentes.Id, "Moccaccino Especial", "Moccaccino versão especial da casa.", 15.00m, 4.50m, "/images/products/juice.svg", 4),
+            CreateProduct(catQuentes.Id, "Chocotino", "Chocolate quente cremoso.", 10.00m, 3.00m, "/images/products/juice.svg", 5),
+            CreateProduct(catQuentes.Id, "Chocotino Especial", "Chocolate quente versão especial.", 15.00m, 4.50m, "/images/products/juice.svg", 6),
+            CreateProduct(catQuentes.Id, "Leite Machiato", "Leite vaporizado com toque de café.", 10.00m, 3.00m, "/images/products/juice.svg", 7),
+            CreateProduct(catQuentes.Id, "Leite Machiato Especial", "Leite Machiato versão especial.", 15.00m, 4.50m, "/images/products/juice.svg", 8),
+            CreateProduct(catQuentes.Id, "Café", "Café tradicional passado na hora.", 10.00m, 2.50m, "/images/products/juice.svg", 9),
+            CreateProduct(catQuentes.Id, "Cafézinho", "Dose rápida de café quentinho.", 6.00m, 1.50m, "/images/products/juice.svg", 10),
+            CreateProduct(catQuentes.Id, "Café com Leite", "Café com leite quentinho na medida.", 10.00m, 2.50m, "/images/products/juice.svg", 11),
+
+            // Bebidas Geladas
+            CreateProduct(catGeladas.Id, "Coca Cola Lata", "Lata 350ml bem gelada.", 8.00m, 3.50m, "/images/products/soda.svg", 1),
+            CreateProduct(catGeladas.Id, "Guaraná Antártica", "Lata 350ml bem gelada.", 8.00m, 3.50m, "/images/products/soda.svg", 2),
+            CreateProduct(catGeladas.Id, "Dell Valle Lata", "Suco em lata bem gelado.", 8.00m, 3.50m, "/images/products/juice.svg", 3),
+            CreateProduct(catGeladas.Id, "Matte Leão", "Chá gelado refrescante.", 5.00m, 2.20m, "/images/products/juice.svg", 4),
+            CreateProduct(catGeladas.Id, "Água com Gás", "Garrafa bem gelada.", 4.00m, 1.40m, "/images/products/water.svg", 5),
+            CreateProduct(catGeladas.Id, "Água", "Água mineral sem gás gelada.", 3.00m, 1.00m, "/images/products/water.svg", 6),
+            CreateProduct(catGeladas.Id, "Guaravita", "Copinho Guaravita bem gelado.", 3.00m, 1.20m, "/images/products/juice.svg", 7)
         };
 
         db.Products.AddRange(products);
@@ -173,6 +350,7 @@ public static class DatabaseSeeder
             StoreName = string.IsNullOrWhiteSpace(defaultName) ? "Mister M Gourmet" : defaultName.Trim(),
             Subtitle = "Morango do Amor • Açaí & Burguer Artesanal",
             IsAcceptingOrders = true,
+            ThemePreset = "creme-gourmet",
             UpdatedAt = DateTimeOffset.UtcNow
         });
 

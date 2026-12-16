@@ -3,6 +3,7 @@
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { CartItem } from "@/types/orderflow";
 import { formatBRL } from "@/lib/format";
+import { getStoreTheme, StoreTheme } from "@/lib/themes";
 
 export function calculateCartItemTotal(item: CartItem): number {
   const delta = item.selectedOptions.reduce((sum, s) => sum + s.option.priceDelta, 0);
@@ -16,6 +17,7 @@ interface CartPanelProps {
   onUpdateQuantity: (cartItemId: string, delta: number) => void;
   onRemoveItem: (cartItemId: string) => void;
   onReviewOrder: () => void;
+  theme?: StoreTheme;
 }
 
 export function CartPanel({
@@ -25,7 +27,9 @@ export function CartPanel({
   onUpdateQuantity,
   onRemoveItem,
   onReviewOrder,
+  theme,
 }: CartPanelProps) {
+  const activeTheme = theme ?? getStoreTheme();
   const total = items.reduce((sum, item) => sum + calculateCartItemTotal(item), 0);
   const totalCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -33,7 +37,13 @@ export function CartPanel({
     <div className="bg-white rounded-3xl border border-stone-200 shadow-sm flex flex-col h-full overflow-hidden">
       <div className="p-5 border-b border-stone-100 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center">
+          <div
+            className="w-10 h-10 rounded-2xl flex items-center justify-center"
+            style={{
+              backgroundColor: activeTheme.badgeBg,
+              color: activeTheme.badgeText,
+            }}
+          >
             <ShoppingBag className="w-5 h-5" />
           </div>
           <div>
@@ -161,7 +171,11 @@ export function CartPanel({
           <button
             type="button"
             onClick={onReviewOrder}
-            className="w-full h-14 rounded-2xl bg-[#141110] hover:bg-black text-amber-300 font-bold text-base shadow-md transition active:scale-[0.99]"
+            style={{
+              backgroundColor: activeTheme.primaryBg,
+              color: activeTheme.primaryText,
+            }}
+            className="w-full h-14 rounded-2xl hover:opacity-95 font-bold text-base shadow-md transition active:scale-[0.99]"
           >
             Revisar e Confirmar Pedido
           </button>

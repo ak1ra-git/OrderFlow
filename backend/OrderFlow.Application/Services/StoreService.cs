@@ -8,6 +8,16 @@ namespace OrderFlow.Application.Services;
 
 public class StoreService
 {
+    public const string DefaultThemePreset = "creme-gourmet";
+    private static readonly HashSet<string> AllowedThemes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "creme-gourmet",
+        "amarelo-solar",
+        "preto-dourado",
+        "acai-roxo",
+        "morango-vermelho"
+    };
+
     private readonly IOrderFlowDbContext _db;
 
     public StoreService(IOrderFlowDbContext db)
@@ -27,6 +37,7 @@ public class StoreService
                 "Mister M Gourmet",
                 "Morango do Amor • Açaí & Burguer Artesanal",
                 true,
+                DefaultThemePreset,
                 DateTimeOffset.UtcNow);
         }
 
@@ -34,6 +45,7 @@ public class StoreService
             settings.StoreName,
             settings.Subtitle,
             settings.IsAcceptingOrders,
+            NormalizeTheme(settings.ThemePreset),
             settings.UpdatedAt);
     }
 
@@ -48,6 +60,9 @@ public class StoreService
 
         var now = DateTimeOffset.UtcNow;
         var settings = await _db.StoreSettings.FirstOrDefaultAsync(s => s.Id == 1, ct);
+        var nextTheme = request.ThemePreset is not null
+            ? NormalizeTheme(request.ThemePreset)
+            : NormalizeTheme(settings?.ThemePreset);
 
         if (settings is null)
         {
@@ -57,6 +72,7 @@ public class StoreService
                 StoreName = request.StoreName.Trim(),
                 Subtitle = string.IsNullOrWhiteSpace(request.Subtitle) ? null : request.Subtitle.Trim(),
                 IsAcceptingOrders = request.IsAcceptingOrders,
+                ThemePreset = nextTheme,
                 UpdatedAt = now
             };
             _db.StoreSettings.Add(settings);
@@ -66,6 +82,7 @@ public class StoreService
             settings.StoreName = request.StoreName.Trim();
             settings.Subtitle = string.IsNullOrWhiteSpace(request.Subtitle) ? null : request.Subtitle.Trim();
             settings.IsAcceptingOrders = request.IsAcceptingOrders;
+            settings.ThemePreset = nextTheme;
             settings.UpdatedAt = now;
         }
 
@@ -75,7 +92,17 @@ public class StoreService
             settings.StoreName,
             settings.Subtitle,
             settings.IsAcceptingOrders,
+            settings.ThemePreset,
             settings.UpdatedAt);
+    }
+
+    private static string NormalizeTheme(string? themePreset)
+    {
+        if (!string.IsNullOrWhiteSpace(themePreset) && AllowedThemes.Contains(themePreset.Trim()))
+        {
+            return themePreset.Trim().ToLowerInvariant();
+        }
+        return DefaultThemePreset;
     }
 
     public async Task<OrderFlowBackupDto> ExportBackupAsync(CancellationToken ct = default)
