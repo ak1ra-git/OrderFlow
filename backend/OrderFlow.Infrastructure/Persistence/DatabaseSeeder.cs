@@ -22,6 +22,7 @@ public static class DatabaseSeeder
 
             if (!hasOldDemoProducts)
             {
+                await EnsureCaldasGroupAsync(db, ct);
                 return;
             }
 
@@ -150,6 +151,8 @@ public static class DatabaseSeeder
             }
         };
 
+        var grpCaldas = CreateCaldasGroup();
+
         var grpAdicionaisExtras = new CustomizationGroup
         {
             Name = "Adicionais Extras",
@@ -157,7 +160,7 @@ public static class DatabaseSeeder
             IsRequired = false,
             MinSelections = 0,
             MaxSelections = 10,
-            DisplayOrder = 5,
+            DisplayOrder = 6,
             IsActive = true,
             Options =
             {
@@ -181,7 +184,7 @@ public static class DatabaseSeeder
             IsRequired = false,
             MinSelections = 0,
             MaxSelections = 4,
-            DisplayOrder = 6,
+            DisplayOrder = 7,
             IsActive = true,
             Options =
             {
@@ -199,7 +202,7 @@ public static class DatabaseSeeder
             IsRequired = false,
             MinSelections = 0,
             MaxSelections = 6,
-            DisplayOrder = 7,
+            DisplayOrder = 8,
             IsActive = true,
             Options =
             {
@@ -217,6 +220,7 @@ public static class DatabaseSeeder
             grpTamanhoAcai,
             grpSaborViagem,
             grpConfeitos,
+            grpCaldas,
             grpAdicionaisExtras,
             grpMolhosBurguer,
             grpRetirarBurguer);
@@ -232,7 +236,7 @@ public static class DatabaseSeeder
                 5.00m,
                 "/images/products/morango-do-amor.jpg",
                 1,
-                grpTamanhoTaca, grpConfeitos, grpAdicionaisExtras),
+                grpTamanhoTaca, grpConfeitos, grpCaldas, grpAdicionaisExtras),
             CreateProduct(
                 catTacas.Id,
                 "Creme de Amora",
@@ -241,7 +245,7 @@ public static class DatabaseSeeder
                 5.00m,
                 "/images/products/creme-de-amora.jpg",
                 2,
-                grpTamanhoTaca, grpConfeitos, grpAdicionaisExtras),
+                grpTamanhoTaca, grpConfeitos, grpCaldas, grpAdicionaisExtras),
             CreateProduct(
                 catTacas.Id,
                 "Açaí Batido",
@@ -250,7 +254,7 @@ public static class DatabaseSeeder
                 4.20m,
                 "/images/products/acai-batido.jpg",
                 3,
-                grpTamanhoAcai, grpConfeitos, grpAdicionaisExtras),
+                grpTamanhoAcai, grpConfeitos, grpCaldas, grpAdicionaisExtras),
 
             // Copos e Potes Para Viagem
             CreateProduct(
@@ -261,7 +265,7 @@ public static class DatabaseSeeder
                 8.00m,
                 "/images/products/potes-viagem.jpg",
                 1,
-                grpSaborViagem, grpConfeitos, grpAdicionaisExtras),
+                grpSaborViagem, grpConfeitos, grpCaldas, grpAdicionaisExtras),
             CreateProduct(
                 catViagem.Id,
                 "Copo 500ml Para Viagem",
@@ -270,7 +274,7 @@ public static class DatabaseSeeder
                 10.00m,
                 "/images/products/potes-viagem.jpg",
                 2,
-                grpSaborViagem, grpConfeitos, grpAdicionaisExtras),
+                grpSaborViagem, grpConfeitos, grpCaldas, grpAdicionaisExtras),
             CreateProduct(
                 catViagem.Id,
                 "Pote 750ml Para Viagem",
@@ -279,7 +283,7 @@ public static class DatabaseSeeder
                 12.50m,
                 "/images/products/potes-viagem.jpg",
                 3,
-                grpSaborViagem, grpConfeitos, grpAdicionaisExtras),
+                grpSaborViagem, grpConfeitos, grpCaldas, grpAdicionaisExtras),
             CreateProduct(
                 catViagem.Id,
                 "Pote 1 Litro Para Viagem",
@@ -288,7 +292,7 @@ public static class DatabaseSeeder
                 18.50m,
                 "/images/products/potes-viagem.jpg",
                 4,
-                grpSaborViagem, grpConfeitos, grpAdicionaisExtras),
+                grpSaborViagem, grpConfeitos, grpCaldas, grpAdicionaisExtras),
 
             // Mister Burguer
             CreateProduct(
@@ -413,5 +417,60 @@ public static class DatabaseSeeder
         }
 
         return product;
+    }
+
+    private static CustomizationGroup CreateCaldasGroup() => new()
+    {
+        Name = "Caldas",
+        Description = "Escolha a cobertura do seu copo ou taça",
+        IsRequired = false,
+        MinSelections = 0,
+        MaxSelections = 3,
+        DisplayOrder = 5,
+        IsActive = true,
+        Options =
+        {
+            new CustomizationOption { Name = "Calda de Morango", PriceDelta = 0m, DisplayOrder = 1 },
+            new CustomizationOption { Name = "Calda de Chocolate", PriceDelta = 0m, DisplayOrder = 2 },
+            new CustomizationOption { Name = "Leite Condensado", PriceDelta = 0m, DisplayOrder = 3 },
+            new CustomizationOption { Name = "Calda de Uva", PriceDelta = 0m, DisplayOrder = 4 },
+            new CustomizationOption { Name = "Sem calda", PriceDelta = 0m, DisplayOrder = 5 }
+        }
+    };
+
+    private static async Task EnsureCaldasGroupAsync(OrderFlowDbContext db, CancellationToken ct)
+    {
+        var hasMisterMCategories = await db.Categories.AnyAsync(c => c.Name == "Taças Especiais", ct);
+        var hasCaldas = await db.CustomizationGroups.AnyAsync(g => g.Name == "Caldas", ct);
+        if (!hasMisterMCategories || hasCaldas)
+        {
+            return;
+        }
+
+        var grpCaldas = CreateCaldasGroup();
+        db.CustomizationGroups.Add(grpCaldas);
+
+        var targetProducts = await db.Products
+            .Include(p => p.Category)
+            .Include(p => p.ProductCustomizationGroups)
+            .Where(p =>
+                p.Category.Name == "Taças Especiais" ||
+                p.Category.Name == "Copos e Potes Para Viagem")
+            .ToListAsync(ct);
+
+        foreach (var product in targetProducts)
+        {
+            var nextOrder = product.ProductCustomizationGroups.Count > 0
+                ? product.ProductCustomizationGroups.Max(x => x.DisplayOrder) + 1
+                : 1;
+            db.ProductCustomizationGroups.Add(new ProductCustomizationGroup
+            {
+                ProductId = product.Id,
+                CustomizationGroupId = grpCaldas.Id,
+                DisplayOrder = nextOrder
+            });
+        }
+
+        await db.SaveChangesAsync(ct);
     }
 }
