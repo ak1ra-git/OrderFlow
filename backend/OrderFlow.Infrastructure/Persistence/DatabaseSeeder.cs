@@ -14,12 +14,13 @@ public static class DatabaseSeeder
         var hasCategories = await db.Categories.AnyAsync(ct);
         if (hasCategories)
         {
-            var isUntouchedDemoSeed =
-                await db.Categories.AnyAsync(c => c.Name == "Açaí & Tigelas", ct) &&
-                await db.Categories.AnyAsync(c => c.Name == "Porções & Salgados", ct) &&
-                !await db.Categories.AnyAsync(c => c.Name == "Taças Especiais", ct);
+            var hasOldDemoProducts =
+                !await db.Categories.AnyAsync(c => c.Name == "Taças Especiais", ct) &&
+                await db.Products.AnyAsync(
+                    p => p.Name == "Batata Frita Crocante" || p.Name == "Tigela Bowl da Casa 700ml",
+                    ct);
 
-            if (!isUntouchedDemoSeed)
+            if (!hasOldDemoProducts)
             {
                 return;
             }
