@@ -62,62 +62,63 @@ export function OrderCard({
             : "border-stone-200"
       }`}
     >
-      <div className="p-4 sm:p-5 border-b border-stone-100 flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            {order.status === "Recebido" && (
-              <span className="relative flex h-2.5 w-2.5" title="Novo pedido">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500" />
+      <div className="p-4 sm:p-5 border-b border-stone-100 space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              {order.status === "Recebido" && (
+                <span className="relative flex h-2.5 w-2.5" title="Novo pedido">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500" />
+                </span>
+              )}
+              <span className="font-mono font-bold text-base text-stone-900 bg-stone-100 px-2.5 py-0.5 rounded-lg">
+                #{order.orderNumber}
               </span>
-            )}
-            <span className="font-mono font-bold text-base text-stone-900 bg-stone-100 px-2.5 py-0.5 rounded-lg">
-              #{order.orderNumber}
-            </span>
-            <span className="font-bold text-stone-900 text-lg">
-              {order.tableName}
-            </span>
-            <AreaBadge area={order.tableArea} />
-            <ConsumptionBadge type={order.consumptionType} />
-            {elapsedMinutes !== null && (
-              <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${
-                  elapsedMinutes >= 12
-                    ? "bg-rose-50 text-rose-700 border-rose-200"
-                    : elapsedMinutes >= 5
-                      ? "bg-amber-50 text-amber-800 border-amber-200"
-                      : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                }`}
-              >
-                <Clock className="w-3 h-3" />
-                {elapsedMinutes === 0 ? "agora" : `há ${elapsedMinutes} min`}
+              <span className="font-bold text-stone-900 text-lg">
+                {order.tableName}
               </span>
-            )}
+              <AreaBadge area={order.tableArea} />
+              <ConsumptionBadge type={order.consumptionType} />
+              {elapsedMinutes !== null && (
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                    elapsedMinutes >= 12
+                      ? "bg-rose-50 text-rose-700 border-rose-200"
+                      : elapsedMinutes >= 5
+                        ? "bg-amber-50 text-amber-800 border-amber-200"
+                        : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  }`}
+                >
+                  <Clock className="w-3 h-3" />
+                  {elapsedMinutes === 0 ? "agora" : `há ${elapsedMinutes} min`}
+                </span>
+              )}
+            </div>
+            <p className="text-sm text-stone-700">
+              Cliente: <strong className="text-stone-900">{order.customerName}</strong>
+            </p>
+            <p className="text-xs text-stone-500 flex flex-wrap items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 shrink-0" />
+              Recebido em {formatDateTime(order.createdAt)}
+              {order.readyAt && ` • Feito ${formatFollowUp(order.readyAt)}`}
+              {order.paidAt && ` • Pago ${formatFollowUp(order.paidAt)}`}
+            </p>
           </div>
-          <p className="text-sm text-stone-700">
-            Cliente: <strong className="text-stone-900">{order.customerName}</strong>
-          </p>
-          <p className="text-xs text-stone-500 flex flex-wrap items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 shrink-0" />
-            Recebido em {formatDateTime(order.createdAt)}
-            {order.readyAt && ` • Feito ${formatFollowUp(order.readyAt)}`}
-            {order.paidAt && ` • Pago ${formatFollowUp(order.paidAt)}`}
-          </p>
-        </div>
 
-        <div className="flex flex-col items-end gap-2">
-          <div className="flex flex-wrap justify-end gap-1.5">
-            <OrderStatusBadge status={order.status} />
-            {!isCanceled && (
-              <PaymentStatusBadge
-                status={order.paymentStatus}
-                method={order.paymentMethod}
-              />
-            )}
-          </div>
-          <span className="text-xl font-extrabold text-stone-900">
+          <span className="text-xl font-extrabold text-stone-900 whitespace-nowrap shrink-0">
             {formatBRL(order.totalAmount)}
           </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <OrderStatusBadge status={order.status} />
+          {!isCanceled && (
+            <PaymentStatusBadge
+              status={order.paymentStatus}
+              method={order.paymentMethod}
+            />
+          )}
         </div>
       </div>
 
