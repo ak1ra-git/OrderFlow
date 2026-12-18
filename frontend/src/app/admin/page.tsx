@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -41,7 +41,7 @@ import {
   PaymentStatus,
 } from "@/types/orderflow";
 import { getLocalDateInput } from "@/lib/format";
-import { playNewOrderChime } from "@/lib/sound";
+import { playNewOrderChime, unlockAudio } from "@/lib/sound";
 import { cacheThemeId, getCachedThemeId, getStoreTheme } from "@/lib/themes";
 import { OrderCard } from "@/components/OrderCard";
 import { CancelOrderModal } from "@/components/CancelOrderModal";
@@ -62,7 +62,12 @@ export default function AdminDashboardPage() {
   // Realtime & audio
   const [rtState, setRtState] = useState<RealtimeConnectionState>("disconnected");
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const soundEnabledRef = useRef(true);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
 
   // Live Orders tab
   const [todayOrders, setTodayOrders] = useState<Order[]>([]);
@@ -99,20 +104,23 @@ export default function AdminDashboardPage() {
     router.replace("/admin/login");
   }, [router]);
 
-  const loadTodayOrders = useCallback(async () => {
-    setLoadingOrders(true);
-    try {
-      const today = getLocalDateInput(0);
-      const data = await adminApi.getOrders({ fromDate: today, toDate: today });
-      setTodayOrders(data);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        handleUnauthorized();
+  const loadTodayOrders = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoadingOrders(true);
+      try {
+        const today = getLocalDateInput(0);
+        const data = await adminApi.getOrders({ fromDate: today, toDate: today });
+        setTodayOrders(data);
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          handleUnauthorized();
+        }
+      } finally {
+        if (!silent) setLoadingOrders(false);
       }
-    } finally {
-      setLoadingOrders(false);
-    }
-  }, [handleUnauthorized]);
+    },
+    [handleUnauthorized]
+  );
 
   const loadFinancial = useCallback(async () => {
     setLoadingFinancial(true);
@@ -207,7 +215,7 @@ export default function AdminDashboardPage() {
         setToastMessage(
           `Novo pedido #${newOrder.orderNumber} — ${newOrder.tableName} (${newOrder.customerName})`
         );
-        if (soundEnabled) {
+        if (soundEnabledRef.current) {
           playNewOrderChime();
         }
       },
@@ -220,6 +228,9 @@ export default function AdminDashboardPage() {
         );
       },
       onStateChange: setRtState,
+      onReconnected: () => {
+        void loadTodayOrders(true);
+      },
     });
 
     connection
@@ -227,11 +238,25 @@ export default function AdminDashboardPage() {
       .then(() => setRtState("connected"))
       .catch(() => setRtState("disconnected"));
 
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void loadTodayOrders(true);
+      }
+    };
+    const handleFirstInteraction = () => unlockAudio();
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("pointerdown", handleFirstInteraction, { once: true });
+    window.addEventListener("keydown", handleFirstInteraction, { once: true });
+
     return () => {
       active = false;
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("pointerdown", handleFirstInteraction);
+      window.removeEventListener("keydown", handleFirstInteraction);
       connection.stop();
     };
-  }, [authChecked, handleUnauthorized, soundEnabled]);
+  }, [authChecked, handleUnauthorized, loadTodayOrders]);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 30000);
@@ -483,13 +508,20 @@ export default function AdminDashboardPage() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setSoundEnabled((s) => !s)}
+              onClick={() => {
+                const next = !soundEnabled;
+                setSoundEnabled(next);
+                if (next) {
+                  unlockAudio();
+                  playNewOrderChime();
+                }
+              }}
               className={`h-10 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition ${
                 soundEnabled
                   ? "bg-white/10 border-white/20 text-white"
                   : "bg-transparent border-white/10 text-stone-400"
               }`}
-              title="Alerta sonoro para novos pedidos"
+              title="Alerta sonoro para novos pedidos (clique para ativar/testar)"
             >
               {soundEnabled ? (
                 <Volume2 className="w-4 h-4" />
@@ -693,7 +725,7 @@ export default function AdminDashboardPage() {
                 </label>
                 <button
                   type="button"
-                  onClick={loadTodayOrders}
+                  onClick={() => loadTodayOrders()}
                   className="h-11 px-4 rounded-2xl bg-white border border-stone-200 hover:bg-stone-50 text-xs font-bold flex items-center gap-1.5"
                 >
                   <RefreshCw className="w-4 h-4" />

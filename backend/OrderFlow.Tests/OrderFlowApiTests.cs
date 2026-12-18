@@ -480,4 +480,16 @@ public class OrderFlowApiTests : IClassFixture<OrderFlowWebFactory>
         Assert.Equal("super_secret", cloudinaryOpts.ApiSecret);
         Assert.Equal("misterm_cloud", cloudinaryOpts.CloudName);
     }
+
+    [Fact]
+    public async Task HealthEndpoint_ReportsDatabaseConnected()
+    {
+        var client = _factory.CreateClient();
+        var resp = await client.GetAsync("/api/health");
+        resp.EnsureSuccessStatusCode();
+
+        using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+        Assert.Equal("ok", doc.RootElement.GetProperty("status").GetString());
+        Assert.Equal("connected", doc.RootElement.GetProperty("database").GetString());
+    }
 }

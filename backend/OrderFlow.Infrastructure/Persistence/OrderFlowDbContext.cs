@@ -23,6 +23,9 @@ public class OrderFlowDbContext : DbContext, IOrderFlowDbContext
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<StoreSettings> StoreSettings => Set<StoreSettings>();
 
+    public Task<bool> CanConnectAsync(CancellationToken cancellationToken = default) =>
+        Database.CanConnectAsync(cancellationToken);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

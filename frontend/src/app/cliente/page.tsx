@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -34,6 +34,16 @@ import { OrderReviewModal } from "@/components/OrderReviewModal";
 import { AreaBadge, PAYMENT_METHOD_LABELS } from "@/components/StatusBadge";
 
 type CustomerStep = "identify" | "menu" | "confirmed";
+
+const CLIENT_DRAFT_KEY = "orderflow_client_draft_v1";
+
+interface ClientDraft {
+  tableId: number | null;
+  customerName: string;
+  cartItems: CartItem[];
+  orderNotes: string;
+  step: CustomerStep;
+}
 
 export default function CustomerPage() {
   return (
@@ -87,6 +97,80 @@ function CustomerPageContent() {
   const [cartBump, setCartBump] = useState(false);
   const [addedToast, setAddedToast] = useState<string | null>(null);
 
+  const restoreDraft = useCallback(
+    (
+      tablesData: DiningTable[],
+      productsData: Product[],
+      qrMatchedTable: DiningTable | null
+    ) => {
+      if (typeof window === "undefined") return;
+      try {
+        const raw = window.sessionStorage.getItem(CLIENT_DRAFT_KEY);
+        if (!raw) return;
+        const draft = JSON.parse(raw) as Partial<ClientDraft>;
+
+        const productMap = new Map(productsData.map((p) => [p.id, p]));
+        const restoredCart: CartItem[] = Array.isArray(draft.cartItems)
+          ? draft.cartItems
+              .map((item) => {
+                const liveProduct = item?.product?.id
+                  ? productMap.get(item.product.id)
+                  : undefined;
+                if (!liveProduct || !liveProduct.isAvailable) return null;
+                const qty = Number(item.quantity);
+                if (!Number.isFinite(qty) || qty <= 0) return null;
+                return {
+                  cartItemId:
+                    typeof item.cartItemId === "string"
+                      ? item.cartItemId
+                      : `${liveProduct.id}-${Date.now()}`,
+                  product: liveProduct,
+                  quantity: qty,
+                  notes: typeof item.notes === "string" ? item.notes : "",
+                  selectedOptions: Array.isArray(item.selectedOptions)
+                    ? item.selectedOptions
+                    : [],
+                } satisfies CartItem;
+              })
+              .filter((x): x is CartItem => x !== null)
+          : [];
+
+        if (restoredCart.length > 0) {
+          setCartItems(restoredCart);
+        }
+        if (typeof draft.orderNotes === "string" && draft.orderNotes) {
+          setOrderNotes(draft.orderNotes);
+        }
+        if (typeof draft.customerName === "string" && draft.customerName) {
+          setCustomerName(draft.customerName);
+        }
+
+        const resolvedTableId = qrMatchedTable
+          ? qrMatchedTable.id
+          : typeof draft.tableId === "number" &&
+              tablesData.some((t) => t.id === draft.tableId)
+            ? draft.tableId
+            : null;
+
+        if (!qrMatchedTable && resolvedTableId !== null) {
+          setSelectedTableId(resolvedTableId);
+        }
+
+        if (
+          draft.step === "menu" &&
+          resolvedTableId !== null &&
+          typeof draft.customerName === "string" &&
+          draft.customerName.trim().length > 0
+        ) {
+          setStep("menu");
+        }
+      } catch {
+        // Ignore corrupted draft data
+      }
+    },
+    []
+  );
+
   const loadInitialData = async () => {
     setLoading(true);
     setLoadError(null);
@@ -105,15 +189,18 @@ function CustomerPageContent() {
           cacheThemeId(settingsData.themePreset);
         }
       }
+      let qrMatched: DiningTable | null = null;
       if (qrTableNumber !== null) {
         const matched = tablesData.find((t) => t.number === qrTableNumber);
         if (matched) {
+          qrMatched = matched;
           setSelectedTableId(matched.id);
           setQrTableUnavailable(false);
         } else {
           setQrTableUnavailable(true);
         }
       }
+      restoreDraft(tablesData, menuData.products, qrMatched);
     } catch (err) {
       setLoadError(
         err instanceof ApiError
@@ -138,20 +225,23 @@ function CustomerPageContent() {
         setCategories(menuData.categories);
         setProducts(menuData.products);
         if (settingsData) {
-        setStoreSettings(settingsData);
-        if (settingsData.themePreset) {
-          cacheThemeId(settingsData.themePreset);
+          setStoreSettings(settingsData);
+          if (settingsData.themePreset) {
+            cacheThemeId(settingsData.themePreset);
+          }
         }
-      }
+        let qrMatched: DiningTable | null = null;
         if (qrTableNumber !== null) {
           const matched = tablesData.find((t) => t.number === qrTableNumber);
           if (matched) {
+            qrMatched = matched;
             setSelectedTableId(matched.id);
             setQrTableUnavailable(false);
           } else {
             setQrTableUnavailable(true);
           }
         }
+        restoreDraft(tablesData, menuData.products, qrMatched);
       })
       .catch((err) => {
         if (!active) return;
@@ -167,7 +257,27 @@ function CustomerPageContent() {
     return () => {
       active = false;
     };
-  }, [qrTableNumber]);
+  }, [qrTableNumber, restoreDraft]);
+
+  useEffect(() => {
+    if (loading || typeof window === "undefined") return;
+    if (step === "confirmed") {
+      window.sessionStorage.removeItem(CLIENT_DRAFT_KEY);
+      return;
+    }
+    try {
+      const draft: ClientDraft = {
+        tableId: selectedTableId,
+        customerName,
+        cartItems,
+        orderNotes,
+        step,
+      };
+      window.sessionStorage.setItem(CLIENT_DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [loading, selectedTableId, customerName, cartItems, orderNotes, step]);
 
   const lockedQrTable = useMemo(
     () =>

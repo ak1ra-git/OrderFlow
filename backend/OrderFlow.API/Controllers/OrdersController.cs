@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using OrderFlow.Application.DTOs;
 using OrderFlow.Application.Services;
 using OrderFlow.Domain.Enums;
@@ -18,6 +19,7 @@ public class OrdersController : ControllerBase
 
     [HttpPost("api/orders")]
     [AllowAnonymous]
+    [EnableRateLimiting("CreateOrder")]
     public async Task<ActionResult<OrderDto>> CreateOrder(
         [FromBody] CreateOrderRequest request,
         CancellationToken ct)

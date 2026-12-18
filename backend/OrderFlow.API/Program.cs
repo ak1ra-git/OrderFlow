@@ -108,9 +108,13 @@ builder.Services.AddRateLimiter(options =>
     options.OnRejected = async (context, token) =>
     {
         context.HttpContext.Response.ContentType = "application/json";
+        var isLogin = context.HttpContext.Request.Path.StartsWithSegments("/api/auth/login");
+        var message = isLogin
+            ? "Muitas tentativas de login. Aguarde um minuto e tente novamente."
+            : "Muitos pedidos enviados em sequência. Aguarde alguns segundos e tente novamente.";
         var payload = JsonSerializer.Serialize(new
         {
-            error = "Muitas tentativas de login. Aguarde um minuto e tente novamente.",
+            error = message,
             statusCode = 429
         });
         await context.HttpContext.Response.WriteAsync(payload, token);
@@ -122,6 +126,16 @@ builder.Services.AddRateLimiter(options =>
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 15,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    options.AddPolicy("CreateOrder", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));

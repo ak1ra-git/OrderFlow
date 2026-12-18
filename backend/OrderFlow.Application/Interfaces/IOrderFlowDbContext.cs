@@ -17,5 +17,6 @@ public interface IOrderFlowDbContext
     DbSet<Expense> Expenses { get; }
     DbSet<StoreSettings> StoreSettings { get; }
 
+    Task<bool> CanConnectAsync(CancellationToken cancellationToken = default);
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

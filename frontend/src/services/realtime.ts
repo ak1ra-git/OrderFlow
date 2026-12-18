@@ -8,6 +8,7 @@ export function createOrdersHubConnection(handlers: {
   onOrderCreated: (order: Order) => void;
   onOrderUpdated: (order: Order) => void;
   onStateChange?: (state: RealtimeConnectionState) => void;
+  onReconnected?: () => void;
 }): signalR.HubConnection {
   const connection = new signalR.HubConnectionBuilder()
     .withUrl(`${API_BASE_URL}/hubs/orders`, {
@@ -21,7 +22,10 @@ export function createOrdersHubConnection(handlers: {
   connection.on("OrderUpdated", handlers.onOrderUpdated);
 
   connection.onreconnecting(() => handlers.onStateChange?.("reconnecting"));
-  connection.onreconnected(() => handlers.onStateChange?.("connected"));
+  connection.onreconnected(() => {
+    handlers.onStateChange?.("connected");
+    handlers.onReconnected?.();
+  });
   connection.onclose(() => handlers.onStateChange?.("disconnected"));
 
   return connection;

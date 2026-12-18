@@ -161,11 +161,32 @@ public class OrderService
         order.RecalculateTotal();
 
         _db.Orders.Add(order);
-        await _db.SaveChangesAsync(ct);
+
+        const int maxOrderNumberAttempts = 5;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await _db.SaveChangesAsync(ct);
+                break;
+            }
+            catch (DbUpdateException ex) when (attempt < maxOrderNumberAttempts && IsOrderNumberConflict(ex))
+            {
+                var latestOrderNumber = await _db.Orders.MaxAsync(o => (int?)o.OrderNumber, ct) ?? order.OrderNumber;
+                order.OrderNumber = Math.Max(order.OrderNumber, latestOrderNumber) + 1;
+            }
+        }
 
         var dto = OrderMapper.ToDto(order);
         await _realtime.NotifyOrderCreatedAsync(dto, ct);
         return dto;
+    }
+
+    private static bool IsOrderNumberConflict(DbUpdateException ex)
+    {
+        var details = ex.InnerException?.ToString() ?? ex.ToString();
+        return details.Contains("OrderNumber", StringComparison.OrdinalIgnoreCase)
+            || details.Contains("IX_orders_OrderNumber", StringComparison.OrdinalIgnoreCase);
     }
 
     public async Task<IReadOnlyList<OrderDto>> GetOrdersAsync(
