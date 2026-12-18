@@ -236,7 +236,7 @@ public static class DatabaseSeeder
                 5.00m,
                 "/images/products/morango-do-amor.jpg",
                 1,
-                grpTamanhoTaca, grpConfeitos, grpCaldas, grpAdicionaisExtras),
+                grpTamanhoTaca),
             CreateProduct(
                 catTacas.Id,
                 "Creme de Amora",
@@ -245,7 +245,7 @@ public static class DatabaseSeeder
                 5.00m,
                 "/images/products/creme-de-amora.jpg",
                 2,
-                grpTamanhoTaca, grpConfeitos, grpCaldas, grpAdicionaisExtras),
+                grpTamanhoTaca),
             CreateProduct(
                 catTacas.Id,
                 "Açaí Batido",
@@ -454,7 +454,7 @@ public static class DatabaseSeeder
             .Include(p => p.Category)
             .Include(p => p.ProductCustomizationGroups)
             .Where(p =>
-                p.Category.Name == "Taças Especiais" ||
+                p.Name == "Açaí Batido" ||
                 p.Category.Name == "Copos e Potes Para Viagem")
             .ToListAsync(ct);
 
