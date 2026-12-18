@@ -77,7 +77,7 @@ export default function HomePage() {
           </div>
         )}
 
-        <div className="text-center space-y-3">
+        <div className="animate-fade-up text-center space-y-3">
           <span className="inline-block px-3.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-xs font-extrabold uppercase tracking-wider">
             Autoatendimento na Mesa
           </span>
@@ -89,7 +89,7 @@ export default function HomePage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="animate-fade-up grid grid-cols-1 md:grid-cols-2 gap-6" style={{ animationDelay: "80ms" }}>
           <Link
             href="/cliente"
             className="group relative rounded-3xl bg-white border-2 border-amber-300 hover:border-red-600 p-8 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between min-h-[260px]"

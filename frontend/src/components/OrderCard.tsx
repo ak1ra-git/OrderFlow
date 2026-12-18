@@ -20,6 +20,7 @@ import {
 interface OrderCardProps {
   order: Order;
   busy?: boolean;
+  nowMs?: number;
   onChangeStatus: (orderId: string, status: OrderStatus) => void;
   onConfirmPayment: (order: Order) => void;
   onRevertPayment: (orderId: string) => void;
@@ -29,6 +30,7 @@ interface OrderCardProps {
 export function OrderCard({
   order,
   busy = false,
+  nowMs,
   onChangeStatus,
   onConfirmPayment,
   onRevertPayment,
@@ -36,6 +38,14 @@ export function OrderCard({
 }: OrderCardProps) {
   const isCanceled = order.status === "Cancelado";
   const isPaid = order.paymentStatus === "Pago";
+  const isPendingPrep =
+    order.status === "Recebido" || order.status === "EmPreparo";
+  const createdMs = new Date(order.createdAt).getTime();
+  const elapsedMinutes =
+    nowMs && isPendingPrep && !Number.isNaN(createdMs)
+      ? Math.max(0, Math.floor((nowMs - createdMs) / 60000))
+      : null;
+
   const createdDay = new Date(order.createdAt).toLocaleDateString("pt-BR");
   const formatFollowUp = (iso: string) =>
     new Date(iso).toLocaleDateString("pt-BR") === createdDay
@@ -44,9 +54,9 @@ export function OrderCard({
 
   return (
     <div
-      className={`rounded-3xl border bg-white shadow-xs overflow-hidden transition ${
+      className={`animate-fade-up rounded-3xl border bg-white shadow-xs hover:shadow-md overflow-hidden transition-all ${
         order.status === "Recebido"
-          ? "border-amber-300 ring-2 ring-amber-200/70"
+          ? "border-amber-300 ring-2 ring-amber-200/80"
           : isCanceled
             ? "border-rose-200 bg-rose-50/20 opacity-90"
             : "border-stone-200"
@@ -55,6 +65,12 @@ export function OrderCard({
       <div className="p-4 sm:p-5 border-b border-stone-100 flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
+            {order.status === "Recebido" && (
+              <span className="relative flex h-2.5 w-2.5" title="Novo pedido">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500" />
+              </span>
+            )}
             <span className="font-mono font-bold text-base text-stone-900 bg-stone-100 px-2.5 py-0.5 rounded-lg">
               #{order.orderNumber}
             </span>
@@ -63,6 +79,20 @@ export function OrderCard({
             </span>
             <AreaBadge area={order.tableArea} />
             <ConsumptionBadge type={order.consumptionType} />
+            {elapsedMinutes !== null && (
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                  elapsedMinutes >= 12
+                    ? "bg-rose-50 text-rose-700 border-rose-200"
+                    : elapsedMinutes >= 5
+                      ? "bg-amber-50 text-amber-800 border-amber-200"
+                      : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                }`}
+              >
+                <Clock className="w-3 h-3" />
+                {elapsedMinutes === 0 ? "agora" : `há ${elapsedMinutes} min`}
+              </span>
+            )}
           </div>
           <p className="text-sm text-stone-700">
             Cliente: <strong className="text-stone-900">{order.customerName}</strong>

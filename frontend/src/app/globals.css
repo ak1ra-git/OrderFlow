@@ -18,3 +18,155 @@ body {
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
+
+@keyframes ofFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ofSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ofPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ofCartBump {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.035);
+  }
+  70% {
+    transform: scale(0.985);
+  }
+}
+
+@keyframes ofShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes ofGrowX {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes ofGrowY {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes ofDrawCheck {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-fade-up {
+  animation: ofFadeUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-sheet-up {
+  animation: ofSheetUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-pop-in {
+  animation: ofPopIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-cart-bump {
+  animation: ofCartBump 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-grow-x {
+  transform-origin: left center;
+  animation: ofGrowX 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-grow-y {
+  transform-origin: center bottom;
+  animation: ofGrowY 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-check-draw {
+  stroke-dasharray: 36;
+  stroke-dashoffset: 36;
+  animation: ofDrawCheck 0.55s ease-out 0.15s forwards;
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(231, 229, 228, 0.6) 25%,
+    rgba(245, 245, 244, 0.95) 50%,
+    rgba(231, 229, 228, 0.6) 75%
+  );
+  background-size: 200% 100%;
+  animation: ofShimmer 1.4s infinite linear;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-sheet-up,
+  .animate-pop-in,
+  .animate-cart-bump,
+  .animate-grow-x,
+  .animate-grow-y,
+  .animate-check-draw,
+  .skeleton-shimmer {
+    animation: none !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+}

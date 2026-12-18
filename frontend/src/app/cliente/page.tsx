@@ -84,6 +84,8 @@ function CustomerPageContent() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+  const [cartBump, setCartBump] = useState(false);
+  const [addedToast, setAddedToast] = useState<string | null>(null);
 
   const loadInitialData = async () => {
     setLoading(true);
@@ -233,6 +235,11 @@ function CustomerPageContent() {
   const handleAddToCart = (item: CartItem) => {
     setCartItems((prev) => [...prev, item]);
     setActiveProduct(null);
+    setCartBump(false);
+    window.requestAnimationFrame(() => setCartBump(true));
+    setAddedToast(`${item.quantity}x ${item.product.name} adicionado`);
+    window.setTimeout(() => setCartBump(false), 450);
+    window.setTimeout(() => setAddedToast(null), 2200);
   };
 
   const handleUpdateCartQuantity = (cartItemId: string, delta: number) => {
@@ -311,19 +318,43 @@ function CustomerPageContent() {
   if (loading) {
     return (
       <main
-        className="min-h-screen flex items-center justify-center p-6"
+        className="min-h-screen p-4 sm:p-6"
         style={{ backgroundColor: theme.pageBg, color: theme.pageText }}
       >
-        <div className="text-center space-y-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/mister-m-logo.png"
-            alt={displayStoreName}
-            className="w-14 h-14 rounded-full mx-auto animate-pulse object-cover"
-          />
-          <p className="font-semibold" style={{ color: theme.pageMuted }}>
-            Carregando cardápio...
-          </p>
+        <div className="max-w-7xl mx-auto space-y-6">
+          <div className="bg-white/90 rounded-3xl border border-stone-200 p-4 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full skeleton-shimmer" />
+              <div className="space-y-2">
+                <div className="h-4 w-36 rounded-lg skeleton-shimmer" />
+                <div className="h-3 w-24 rounded-lg skeleton-shimmer" />
+              </div>
+            </div>
+            <div className="h-10 w-40 rounded-2xl skeleton-shimmer hidden sm:block" />
+          </div>
+
+          <div className="flex gap-2 overflow-hidden">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-10 w-28 rounded-2xl skeleton-shimmer shrink-0" />
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div
+                key={i}
+                className="bg-white rounded-3xl border border-stone-200 p-4 flex gap-4"
+              >
+                <div className="w-28 h-28 rounded-2xl skeleton-shimmer shrink-0" />
+                <div className="flex-1 space-y-2.5 py-1">
+                  <div className="h-3 w-20 rounded-full skeleton-shimmer" />
+                  <div className="h-5 w-40 rounded-lg skeleton-shimmer" />
+                  <div className="h-3.5 w-full rounded-lg skeleton-shimmer" />
+                  <div className="h-6 w-24 rounded-lg skeleton-shimmer mt-2" />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </main>
     );
@@ -411,7 +442,7 @@ function CustomerPageContent() {
 
           <form
             onSubmit={handleStartOrder}
-            className="bg-white rounded-3xl border border-stone-200 shadow-sm p-6 sm:p-8 space-y-7"
+            className="animate-fade-up bg-white rounded-3xl border border-stone-200 shadow-sm p-6 sm:p-8 space-y-7"
           >
             <div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900">
@@ -461,7 +492,7 @@ function CustomerPageContent() {
                             setSelectedTableId(table.id);
                             setIdentifyError(null);
                           }}
-                          className={`h-24 rounded-2xl border-2 p-3 flex flex-col items-center justify-center gap-1 transition ${
+                          className={`h-24 rounded-2xl border-2 p-3 flex flex-col items-center justify-center gap-1 transition-all active:scale-[0.97] ${
                             selected
                               ? "border-[#141110] bg-amber-50 text-stone-950 shadow-sm"
                               : "border-stone-200 hover:border-amber-400 bg-white text-stone-800"
@@ -491,7 +522,7 @@ function CustomerPageContent() {
                             setSelectedTableId(table.id);
                             setIdentifyError(null);
                           }}
-                          className={`h-24 rounded-2xl border-2 p-3 flex flex-col items-center justify-center gap-1 transition ${
+                          className={`h-24 rounded-2xl border-2 p-3 flex flex-col items-center justify-center gap-1 transition-all active:scale-[0.97] ${
                             selected
                               ? "border-teal-600 bg-teal-50 text-teal-950 shadow-sm"
                               : "border-stone-200 hover:border-teal-300 bg-white text-stone-800"
@@ -552,9 +583,21 @@ function CustomerPageContent() {
         className="min-h-screen p-4 sm:p-8 flex items-center justify-center transition-colors duration-200"
         style={{ backgroundColor: theme.pageBg }}
       >
-        <div className="max-w-lg w-full bg-white rounded-3xl border border-stone-200 shadow-lg p-7 sm:p-8 space-y-6 text-center">
-          <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
-            <CheckCircle2 className="w-9 h-9" />
+        <div className="animate-pop-in max-w-lg w-full bg-white rounded-3xl border border-stone-200 shadow-xl p-7 sm:p-8 space-y-6 text-center">
+          <div className="relative w-18 h-18 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300/50 opacity-75" />
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="relative w-9 h-9"
+              aria-hidden="true"
+            >
+              <path d="M5 13l4 4L19 7" className="animate-check-draw" />
+            </svg>
           </div>
 
           <div className="space-y-1.5">
@@ -582,7 +625,7 @@ function CustomerPageContent() {
             </p>
           </div>
 
-          <div className="rounded-2xl bg-stone-50 border border-stone-200 p-4 text-left space-y-2.5">
+          <div className="rounded-2xl bg-stone-50 border border-dashed border-stone-300 p-4 text-left space-y-2.5">
             {confirmedOrder.items.map((item) => (
               <div key={item.id} className="text-sm">
                 <div className="flex justify-between font-bold text-stone-900">
@@ -598,7 +641,7 @@ function CustomerPageContent() {
                 )}
               </div>
             ))}
-            <div className="pt-2 border-t border-stone-200 flex justify-between font-extrabold text-base text-stone-900">
+            <div className="pt-2.5 border-t border-dashed border-stone-300 flex justify-between font-extrabold text-base text-stone-900">
               <span>Total</span>
               <span className="text-stone-900">
                 {formatBRL(confirmedOrder.totalAmount)}
@@ -716,7 +759,7 @@ function CustomerPageContent() {
             >
               Categorias
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap">
               <button
                 type="button"
                 onClick={() => setActiveCategoryId("all")}
@@ -725,7 +768,7 @@ function CustomerPageContent() {
                     ? { backgroundColor: theme.primaryBg, color: theme.primaryText }
                     : undefined
                 }
-                className={`h-9 sm:h-11 px-3.5 sm:px-5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold transition ${
+                className={`h-9 sm:h-11 px-3.5 sm:px-5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold transition-all active:scale-[0.97] shrink-0 ${
                   activeCategoryId === "all"
                     ? "shadow-md ring-2 ring-black/15"
                     : "bg-white border border-stone-300 text-stone-800 shadow-xs hover:bg-stone-50"
@@ -743,7 +786,7 @@ function CustomerPageContent() {
                       ? { backgroundColor: theme.primaryBg, color: theme.primaryText }
                       : undefined
                   }
-                  className={`h-9 sm:h-11 px-3.5 sm:px-5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold transition ${
+                  className={`h-9 sm:h-11 px-3.5 sm:px-5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold transition-all active:scale-[0.97] shrink-0 ${
                     activeCategoryId === cat.id
                       ? "shadow-md ring-2 ring-black/15"
                       : "bg-white border border-stone-300 text-stone-800 shadow-xs hover:bg-stone-50"
@@ -757,17 +800,18 @@ function CustomerPageContent() {
 
           {/* Products Grid */}
           {filteredProducts.length === 0 ? (
-            <div className="bg-white rounded-3xl border border-stone-200 p-10 text-center text-stone-500">
+            <div className="animate-fade-up bg-white rounded-3xl border border-stone-200 p-10 text-center text-stone-500">
               Nenhum produto encontrado nesta busca.
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {filteredProducts.map((product) => (
+              {filteredProducts.map((product, idx) => (
                 <button
                   key={product.id}
                   type="button"
                   onClick={() => setActiveProduct(product)}
-                  className="group text-left bg-white rounded-3xl border border-stone-200 hover:border-amber-500 hover:shadow-md p-4 flex gap-4 transition-all active:scale-[0.99]"
+                  style={{ animationDelay: `${Math.min(idx, 8) * 35}ms` }}
+                  className="animate-fade-up group text-left bg-white rounded-3xl border border-stone-200 hover:border-amber-500 hover:shadow-lg p-4 flex gap-4 transition-all active:scale-[0.98]"
                 >
                   <ProductImage
                     src={product.imageUrl}
@@ -835,6 +879,13 @@ function CustomerPageContent() {
         </aside>
       </div>
 
+      {addedToast && (
+        <div className="animate-fade-up fixed top-20 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-stone-900 text-amber-300 text-xs font-bold shadow-xl flex items-center gap-2 border border-amber-400/40 whitespace-nowrap">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          {addedToast}
+        </div>
+      )}
+
       {/* Mobile / Portrait Tablet floating cart bar */}
       {cartCount > 0 && (
         <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 p-4 bg-white/95 backdrop-blur-sm border-t border-stone-200">
@@ -842,7 +893,9 @@ function CustomerPageContent() {
             type="button"
             onClick={() => setMobileCartOpen(true)}
             style={{ backgroundColor: theme.primaryBg, color: theme.primaryText }}
-            className="w-full h-14 rounded-2xl hover:opacity-95 font-bold px-5 flex items-center justify-between shadow-lg"
+            className={`w-full h-14 rounded-2xl hover:opacity-95 font-bold px-5 flex items-center justify-between shadow-lg transition active:scale-[0.98] ${
+              cartBump ? "animate-cart-bump" : ""
+            }`}
           >
             <span className="flex items-center gap-2.5">
               <ShoppingBag className="w-5 h-5" />
@@ -855,8 +908,8 @@ function CustomerPageContent() {
 
       {/* Mobile Cart Drawer */}
       {mobileCartOpen && (
-        <div className="lg:hidden fixed inset-0 z-40 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-lg h-[85vh] bg-white rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col">
+        <div className="lg:hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="animate-sheet-up w-full sm:max-w-lg h-[85vh] bg-white rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col">
             <div className="p-3 border-b border-stone-100 flex justify-end">
               <button
                 type="button"

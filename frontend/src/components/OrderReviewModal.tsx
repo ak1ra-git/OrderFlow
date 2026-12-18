@@ -94,8 +94,8 @@ export function OrderReviewModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-6 backdrop-blur-xs">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden border border-stone-200">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 p-0 sm:p-6 backdrop-blur-sm">
+      <div className="animate-sheet-up bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-xl max-h-[92vh] sm:max-h-[90vh] flex flex-col overflow-hidden border border-stone-200">
         <div className="p-5 border-b border-stone-100 flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold text-stone-900">Resumo do Pedido</h2>
@@ -187,7 +187,7 @@ export function OrderReviewModal({
                       setConsumptionType(type);
                       setValidationError(null);
                     }}
-                    className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 text-left transition ${
+                    className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 text-left transition-all active:scale-[0.98] ${
                       active
                         ? "border-[#141110] bg-amber-50 text-stone-950 shadow-xs"
                         : "border-stone-200 hover:border-amber-400 bg-white text-stone-700"
@@ -221,7 +221,7 @@ export function OrderReviewModal({
                       setSelectedMethod(method);
                       setValidationError(null);
                     }}
-                    className={`h-20 rounded-2xl border-2 p-2.5 flex flex-col items-center justify-center gap-1.5 transition ${
+                    className={`h-20 rounded-2xl border-2 p-2.5 flex flex-col items-center justify-center gap-1.5 transition-all active:scale-[0.97] ${
                       active
                         ? "border-[#141110] bg-amber-50 text-stone-950 shadow-xs"
                         : "border-stone-200 hover:border-amber-400 bg-white text-stone-700"

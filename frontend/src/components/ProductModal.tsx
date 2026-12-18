@@ -85,8 +85,8 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6 backdrop-blur-xs">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-stone-200">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 p-0 sm:p-6 backdrop-blur-sm">
+      <div className="animate-sheet-up bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-2xl max-h-[92vh] sm:max-h-[90vh] flex flex-col overflow-hidden border border-stone-200">
         <div className="flex items-start gap-4 p-5 border-b border-stone-100">
           <ProductImage
             src={product.imageUrl}
@@ -155,7 +155,7 @@ export function ProductModal({ product, onClose, onAddToCart }: ProductModalProp
                         key={opt.id}
                         type="button"
                         onClick={() => toggleOption(group, opt)}
-                        className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl border text-left transition min-h-[54px] ${
+                        className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl border text-left transition-all active:scale-[0.98] min-h-[54px] ${
                           isSelected
                             ? "border-[#141110] bg-amber-50 text-stone-950 shadow-xs"
                             : "border-stone-200 hover:border-amber-400 bg-white text-stone-800"

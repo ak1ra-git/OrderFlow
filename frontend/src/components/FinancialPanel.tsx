@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowDownRight,
   ArrowUpRight,
+  Award,
+  BarChart3,
   Clock,
   DollarSign,
+  PieChart,
   Plus,
   Receipt,
+  ShoppingBag,
   Trash2,
   TrendingDown,
   TrendingUp,
@@ -19,7 +23,7 @@ import {
   ApiError,
   UpsertExpensePayload,
 } from "@/services/api";
-import { Expense, FinancialSummary, Order } from "@/types/orderflow";
+import { Expense, FinancialSummary, Order, PaymentMethod } from "@/types/orderflow";
 import {
   formatBRL,
   formatDateTime,
@@ -30,6 +34,7 @@ import {
   OrderStatusBadge,
   PAYMENT_METHOD_LABELS,
 } from "@/components/StatusBadge";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 
 interface FinancialPanelProps {
   finFrom: string;
@@ -73,6 +78,52 @@ function DeltaPill({ value }: { value?: number | null }) {
   );
 }
 
+const PAYMENT_COLORS: Record<PaymentMethod, { stroke: string; dot: string; bg: string }> = {
+  Pix: { stroke: "#10b981", dot: "bg-emerald-500", bg: "bg-emerald-50 border-emerald-200" },
+  Dinheiro: { stroke: "#f59e0b", dot: "bg-amber-500", bg: "bg-amber-50 border-amber-200" },
+  Debito: { stroke: "#0ea5e9", dot: "bg-sky-500", bg: "bg-sky-50 border-sky-200" },
+  Credito: { stroke: "#8b5cf6", dot: "bg-violet-500", bg: "bg-violet-50 border-violet-200" },
+};
+
+function MiniSparkline({
+  values,
+  strokeColor,
+}: {
+  values: number[];
+  strokeColor: string;
+}) {
+  const safeValues = values.length >= 2 ? values : [0, ...values, 0];
+  const max = Math.max(...safeValues, 1);
+  const min = Math.min(...safeValues, 0);
+  const range = Math.max(max - min, 1);
+  const width = 92;
+  const height = 30;
+  const points = safeValues
+    .map((val, idx) => {
+      const x = (idx / Math.max(safeValues.length - 1, 1)) * width;
+      const y = height - 4 - ((val - min) / range) * (height - 8);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="w-24 h-8 shrink-0 overflow-visible"
+      aria-hidden="true"
+    >
+      <polyline
+        fill="none"
+        stroke={strokeColor}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={points}
+      />
+    </svg>
+  );
+}
+
 export function FinancialPanel({
   finFrom,
   finTo,
@@ -87,6 +138,37 @@ export function FinancialPanel({
   onReload,
 }: FinancialPanelProps) {
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
+  const [hoveredMethod, setHoveredMethod] = useState<PaymentMethod | null>(null);
+  const [hoveredHour, setHoveredHour] = useState<number | null>(null);
+
+  const today = getLocalDateInput(0);
+  const sevenDaysAgo = getLocalDateInput(-6);
+  const now = new Date();
+  const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+
+  const isToday = finFrom === today && finTo === today;
+  const is7Days = finFrom === sevenDaysAgo && finTo === today;
+  const isThisMonth = finFrom === monthStart && finTo === today;
+
+  const hourlyRevenueSeries = useMemo(
+    () => (summary?.hourlyMovement ?? []).map((h) => h.revenue),
+    [summary]
+  );
+  const hourlyCountSeries = useMemo(
+    () => (summary?.hourlyMovement ?? []).map((h) => h.orderCount),
+    [summary]
+  );
+
+  const paymentTotal = useMemo(
+    () =>
+      (summary?.paymentBreakdown ?? []).reduce((acc, item) => acc + item.totalAmount, 0),
+    [summary]
+  );
+
+  const marginPercent = useMemo(() => {
+    if (!summary || summary.paidRevenue <= 0) return 0;
+    return (summary.estimatedNetProfit / summary.paidRevenue) * 100;
+  }, [summary]);
 
   const handleDeleteExpense = async (expense: Expense) => {
     if (!window.confirm(`Excluir despesa "${expense.description}"?`)) return;
@@ -96,38 +178,47 @@ export function FinancialPanel({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-3xl border border-stone-200 p-4 sm:p-5 flex flex-wrap items-end justify-between gap-4">
+      <div className="bg-white rounded-3xl border border-stone-200/90 shadow-xs p-4 sm:p-5 flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => {
-              const d = getLocalDateInput(0);
-              onChangeFrom(d);
-              onChangeTo(d);
+              onChangeFrom(today);
+              onChangeTo(today);
             }}
-            className="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold"
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
+              isToday
+                ? "bg-stone-900 text-amber-300 shadow-xs"
+                : "bg-stone-100 hover:bg-stone-200 text-stone-700"
+            }`}
           >
             Hoje
           </button>
           <button
             type="button"
             onClick={() => {
-              onChangeFrom(getLocalDateInput(-6));
-              onChangeTo(getLocalDateInput(0));
+              onChangeFrom(sevenDaysAgo);
+              onChangeTo(today);
             }}
-            className="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold"
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
+              is7Days
+                ? "bg-stone-900 text-amber-300 shadow-xs"
+                : "bg-stone-100 hover:bg-stone-200 text-stone-700"
+            }`}
           >
             Últimos 7 dias
           </button>
           <button
             type="button"
             onClick={() => {
-              const now = new Date();
-              const first = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
-              onChangeFrom(first);
-              onChangeTo(getLocalDateInput(0));
+              onChangeFrom(monthStart);
+              onChangeTo(today);
             }}
-            className="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold"
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
+              isThisMonth
+                ? "bg-stone-900 text-amber-300 shadow-xs"
+                : "bg-stone-100 hover:bg-stone-200 text-stone-700"
+            }`}
           >
             Este mês
           </button>
@@ -142,7 +233,7 @@ export function FinancialPanel({
               type="date"
               value={finFrom}
               onChange={(e) => onChangeFrom(e.target.value)}
-              className="h-10 rounded-xl border border-stone-300 px-3 text-sm"
+              className="h-10 rounded-xl border border-stone-300 px-3 text-sm bg-white"
             />
           </div>
           <div>
@@ -153,169 +244,497 @@ export function FinancialPanel({
               type="date"
               value={finTo}
               onChange={(e) => onChangeTo(e.target.value)}
-              className="h-10 rounded-xl border border-stone-300 px-3 text-sm"
+              className="h-10 rounded-xl border border-stone-300 px-3 text-sm bg-white"
             />
           </div>
         </div>
       </div>
 
       {loading || !summary ? (
-        <div className="text-center py-12 text-stone-500">
-          Calculando resumo financeiro...
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="bg-white rounded-3xl border border-stone-200 p-5 space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="h-3.5 w-28 rounded-full skeleton-shimmer" />
+                  <div className="w-9 h-9 rounded-2xl skeleton-shimmer" />
+                </div>
+                <div className="h-8 w-36 rounded-xl skeleton-shimmer" />
+                <div className="h-4 w-24 rounded-full skeleton-shimmer" />
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="h-64 bg-white rounded-3xl border border-stone-200 p-5 skeleton-shimmer opacity-50" />
+            <div className="h-64 bg-white rounded-3xl border border-stone-200 p-5 skeleton-shimmer opacity-50" />
+          </div>
         </div>
       ) : (
         <>
-          {/* Primary KPIs + Period Comparison */}
+          {/* Primary KPIs + Sparklines + Period Comparison */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white rounded-3xl border border-emerald-200 p-5 space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                Faturamento Efetivo (Pago)
-              </p>
-              <p className="text-3xl font-extrabold text-emerald-800">
-                {formatBRL(summary.paidRevenue)}
-              </p>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-stone-500">
-                  {summary.paidOrdersCount} pedido(s) pago(s)
-                </span>
-                <DeltaPill value={summary.comparison.revenueDeltaPercent} />
+            <div
+              className="animate-fade-up bg-white rounded-3xl border border-emerald-200/90 p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-3"
+              style={{ animationDelay: "0ms" }}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                    Faturamento Efetivo
+                  </p>
+                  <p className="text-3xl font-extrabold text-emerald-900 mt-1 tracking-tight">
+                    <AnimatedNumber value={summary.paidRevenue} currency />
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                  <DollarSign className="w-5 h-5" />
+                </div>
+              </div>
+              <div className="flex items-end justify-between gap-2">
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-stone-500">
+                    {summary.paidOrdersCount} pedido(s) pago(s)
+                  </p>
+                  <DeltaPill value={summary.comparison.revenueDeltaPercent} />
+                </div>
+                <MiniSparkline values={hourlyRevenueSeries} strokeColor="#10b981" />
               </div>
             </div>
 
-            <div className="bg-white rounded-3xl border border-purple-200 p-5 space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-purple-700">
-                Lucro Líquido Estimado
-              </p>
-              <p
-                className={`text-3xl font-extrabold ${
-                  summary.estimatedNetProfit >= 0 ? "text-purple-900" : "text-rose-700"
-                }`}
-              >
-                {formatBRL(summary.estimatedNetProfit)}
-              </p>
-              <p className="text-xs text-stone-500">
-                Bruto {formatBRL(summary.estimatedGrossProfit)} − Despesas{" "}
-                {formatBRL(summary.totalExpenses)}
-              </p>
-            </div>
-
-            <div className="bg-white rounded-3xl border border-stone-200 p-5 space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-stone-500">
-                Ticket Médio (Pagos)
-              </p>
-              <p className="text-3xl font-extrabold text-stone-900">
-                {formatBRL(summary.averageTicket)}
-              </p>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-stone-500">
-                  {summary.totalValidOrders} válidos
+            <div
+              className="animate-fade-up bg-white rounded-3xl border border-purple-200/90 p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-3"
+              style={{ animationDelay: "60ms" }}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-purple-700">
+                    Lucro Líquido Estimado
+                  </p>
+                  <p
+                    className={`text-3xl font-extrabold mt-1 tracking-tight ${
+                      summary.estimatedNetProfit >= 0 ? "text-purple-950" : "text-rose-700"
+                    }`}
+                  >
+                    <AnimatedNumber value={summary.estimatedNetProfit} currency />
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+                  <TrendingUp className="w-5 h-5" />
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-stone-500">
+                  Bruto {formatBRL(summary.estimatedGrossProfit)} − Desp.{" "}
+                  {formatBRL(summary.totalExpenses)}
+                </p>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
+                    marginPercent >= 0
+                      ? "bg-purple-50 text-purple-800"
+                      : "bg-rose-50 text-rose-700"
+                  }`}
+                >
+                  {marginPercent.toFixed(0)}% margem
                 </span>
-                <DeltaPill value={summary.comparison.ticketDeltaPercent} />
               </div>
             </div>
 
-            <div className="bg-white rounded-3xl border border-amber-200 p-5 space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-amber-700">
-                Pendentes / Cancelados
-              </p>
-              <p className="text-3xl font-extrabold text-amber-800">
-                {formatBRL(summary.pendingRevenue)}
-              </p>
-              <p className="text-xs text-stone-500">
-                {summary.pendingPaymentOrdersCount} pendente(s) •{" "}
-                <span className="text-rose-700 font-medium">
+            <div
+              className="animate-fade-up bg-white rounded-3xl border border-stone-200 p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-3"
+              style={{ animationDelay: "120ms" }}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                    Ticket Médio (Pagos)
+                  </p>
+                  <p className="text-3xl font-extrabold text-stone-900 mt-1 tracking-tight">
+                    <AnimatedNumber value={summary.averageTicket} currency />
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-2xl bg-stone-100 text-stone-700 flex items-center justify-center shrink-0">
+                  <ShoppingBag className="w-5 h-5" />
+                </div>
+              </div>
+              <div className="flex items-end justify-between gap-2">
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-stone-500">
+                    <AnimatedNumber value={summary.totalValidOrders} /> pedidos válidos
+                  </p>
+                  <DeltaPill value={summary.comparison.ticketDeltaPercent} />
+                </div>
+                <MiniSparkline values={hourlyCountSeries} strokeColor="#1c1917" />
+              </div>
+            </div>
+
+            <div
+              className="animate-fade-up bg-white rounded-3xl border border-amber-200/90 p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-3"
+              style={{ animationDelay: "180ms" }}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
+                    A Receber / Cancelados
+                  </p>
+                  <p className="text-3xl font-extrabold text-amber-900 mt-1 tracking-tight">
+                    <AnimatedNumber value={summary.pendingRevenue} currency />
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <Clock className="w-5 h-5" />
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full">
+                  {summary.pendingPaymentOrdersCount} pendente(s)
+                </span>
+                <span className="font-semibold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full">
                   {summary.canceledOrdersCount} cancelado(s)
                 </span>
-              </p>
+              </div>
             </div>
           </div>
 
-          {/* Payment Method Breakdown */}
-          <div className="bg-white rounded-3xl border border-stone-200 p-5 space-y-4">
-            <div className="flex items-center gap-2">
-              <Wallet className="w-5 h-5 text-emerald-700" />
-              <h3 className="font-bold text-stone-900 text-lg">
-                Receita por Forma de Pagamento
-              </h3>
-            </div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              {summary.paymentBreakdown.map((item) => (
-                <div
-                  key={item.method}
-                  className="rounded-2xl bg-stone-50 border border-stone-200 p-4 space-y-1"
-                >
-                  <p className="text-xs font-bold uppercase tracking-wider text-stone-500">
-                    {PAYMENT_METHOD_LABELS[item.method]}
-                  </p>
-                  <p className="text-xl font-extrabold text-stone-900">
-                    {formatBRL(item.totalAmount)}
-                  </p>
-                  <p className="text-xs text-stone-500">{item.count} pedido(s)</p>
+          {/* Profitability Composition Bar */}
+          {summary.paidRevenue > 0 && (
+            <div className="animate-fade-up bg-white rounded-3xl border border-stone-200 p-5 space-y-3 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <BarChart3 className="w-5 h-5 text-purple-700" />
+                  <h3 className="font-bold text-stone-900 text-base sm:text-lg">
+                    Composição do Faturamento Pago
+                  </h3>
                 </div>
-              ))}
+                <span className="text-xs font-semibold text-stone-500">
+                  Base: {formatBRL(summary.paidRevenue)}
+                </span>
+              </div>
+              {(() => {
+                const denom = Math.max(
+                  summary.paidRevenue,
+                  summary.estimatedProductCost + summary.totalExpenses,
+                  1
+                );
+                const costPct = Math.min(100, (summary.estimatedProductCost / denom) * 100);
+                const expPct = Math.min(100 - costPct, (summary.totalExpenses / denom) * 100);
+                const profitPct = Math.max(0, 100 - costPct - expPct);
+                return (
+                  <div className="space-y-2.5">
+                    <div className="h-3.5 w-full rounded-full bg-stone-100 overflow-hidden flex gap-0.5 p-0.5">
+                      {costPct > 0 && (
+                        <div
+                          className="h-full rounded-l-full bg-amber-400 animate-grow-x"
+                          style={{ width: `${costPct}%` }}
+                          title={`Custo de produtos: ${formatBRL(summary.estimatedProductCost)}`}
+                        />
+                      )}
+                      {expPct > 0 && (
+                        <div
+                          className="h-full bg-rose-500 animate-grow-x"
+                          style={{ width: `${expPct}%` }}
+                          title={`Despesas: ${formatBRL(summary.totalExpenses)}`}
+                        />
+                      )}
+                      {profitPct > 0 && (
+                        <div
+                          className="h-full rounded-r-full bg-emerald-500 animate-grow-x"
+                          style={{ width: `${profitPct}%` }}
+                          title={`Lucro líquido: ${formatBRL(summary.estimatedNetProfit)}`}
+                        />
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-4 text-xs text-stone-600">
+                      <span className="inline-flex items-center gap-1.5 font-medium">
+                        <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                        Custo dos produtos:{" "}
+                        <strong className="text-stone-900">
+                          {formatBRL(summary.estimatedProductCost)}
+                        </strong>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 font-medium">
+                        <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+                        Despesas:{" "}
+                        <strong className="text-stone-900">
+                          {formatBRL(summary.totalExpenses)}
+                        </strong>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 font-medium">
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                        Lucro líquido:{" "}
+                        <strong className="text-emerald-800">
+                          {formatBRL(summary.estimatedNetProfit)}
+                        </strong>
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* Interactive Payment Donut Chart + Breakdown */}
+          <div className="animate-fade-up bg-white rounded-3xl border border-stone-200 p-5 space-y-5 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                  <PieChart className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-stone-900 text-lg">
+                    Receita por Forma de Pagamento
+                  </h3>
+                  <p className="text-xs text-stone-500">
+                    Toque ou passe o mouse para destacar cada canal
+                  </p>
+                </div>
+              </div>
+              <Wallet className="w-5 h-5 text-stone-300 hidden sm:block" />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-6 items-center">
+              {/* Donut Ring */}
+              <div className="relative w-48 h-48 mx-auto flex items-center justify-center">
+                {(() => {
+                  const radius = 68;
+                  const circumference = 2 * Math.PI * radius;
+                  let offsetAcc = 0;
+                  const activeItem = summary.paymentBreakdown.find(
+                    (b) => b.method === hoveredMethod
+                  );
+                  const activePct =
+                    activeItem && paymentTotal > 0
+                      ? Math.round((activeItem.totalAmount / paymentTotal) * 100)
+                      : null;
+
+                  return (
+                    <>
+                      <svg
+                        viewBox="0 0 180 180"
+                        className="w-full h-full -rotate-90"
+                        aria-label="Gráfico de formas de pagamento"
+                      >
+                        <circle
+                          cx="90"
+                          cy="90"
+                          r={radius}
+                          fill="none"
+                          stroke="#f5f5f4"
+                          strokeWidth="22"
+                        />
+                        {paymentTotal > 0 &&
+                          summary.paymentBreakdown.map((item) => {
+                            const fraction = item.totalAmount / paymentTotal;
+                            const segLength = fraction * circumference;
+                            const dashOffset = -offsetAcc;
+                            offsetAcc += segLength;
+                            const isHovered = hoveredMethod === item.method;
+                            const color = PAYMENT_COLORS[item.method]?.stroke ?? "#a8a29e";
+
+                            if (segLength <= 0) return null;
+                            return (
+                              <circle
+                                key={item.method}
+                                cx="90"
+                                cy="90"
+                                r={radius}
+                                fill="none"
+                                stroke={color}
+                                strokeWidth={isHovered ? 26 : 22}
+                                strokeDasharray={`${segLength} ${circumference}`}
+                                strokeDashoffset={dashOffset}
+                                className="transition-all duration-300 cursor-pointer"
+                                style={{
+                                  opacity:
+                                    hoveredMethod && !isHovered ? 0.35 : 1,
+                                }}
+                                onMouseEnter={() => setHoveredMethod(item.method)}
+                                onMouseLeave={() => setHoveredMethod(null)}
+                              />
+                            );
+                          })}
+                      </svg>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 pointer-events-none">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
+                          {activeItem
+                            ? PAYMENT_METHOD_LABELS[activeItem.method]
+                            : "Total Pago"}
+                        </span>
+                        <span className="text-lg font-extrabold text-stone-900 leading-tight mt-0.5">
+                          {formatBRL(activeItem ? activeItem.totalAmount : paymentTotal)}
+                        </span>
+                        {activePct !== null && (
+                          <span className="text-xs font-bold text-emerald-700 mt-0.5">
+                            {activePct}% do total
+                          </span>
+                        )}
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {summary.paymentBreakdown.map((item) => {
+                  const pct =
+                    paymentTotal > 0
+                      ? Math.round((item.totalAmount / paymentTotal) * 100)
+                      : 0;
+                  const palette = PAYMENT_COLORS[item.method];
+                  const isHovered = hoveredMethod === item.method;
+                  return (
+                    <button
+                      key={item.method}
+                      type="button"
+                      onMouseEnter={() => setHoveredMethod(item.method)}
+                      onMouseLeave={() => setHoveredMethod(null)}
+                      onClick={() =>
+                        setHoveredMethod((prev) =>
+                          prev === item.method ? null : item.method
+                        )
+                      }
+                      className={`text-left rounded-2xl border p-4 space-y-2 transition-all ${
+                        isHovered
+                          ? `${palette.bg} shadow-sm scale-[1.01]`
+                          : "bg-stone-50/80 border-stone-200 hover:bg-white"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-600">
+                          <span className={`w-2.5 h-2.5 rounded-full ${palette.dot}`} />
+                          {PAYMENT_METHOD_LABELS[item.method]}
+                        </span>
+                        <span className="text-xs font-extrabold text-stone-500">
+                          {pct}%
+                        </span>
+                      </div>
+                      <p className="text-xl font-extrabold text-stone-900">
+                        {formatBRL(item.totalAmount)}
+                      </p>
+                      <div className="h-1.5 rounded-full bg-stone-200/80 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full animate-grow-x ${palette.dot}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <p className="text-xs text-stone-500">{item.count} pedido(s)</p>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
-          {/* Peak Hours & Pending Payments */}
+          {/* Interactive Peak Hours Vertical Chart & Pending Payments */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white rounded-3xl border border-stone-200 p-5 space-y-4">
-              <div className="flex items-center gap-2">
-                <Clock className="w-5 h-5 text-sky-700" />
-                <h3 className="font-bold text-stone-900 text-lg">
-                  Horários de Maior Movimento
-                </h3>
+            <div className="animate-fade-up bg-white rounded-3xl border border-stone-200 p-5 space-y-4 shadow-xs">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-9 h-9 rounded-2xl bg-sky-50 text-sky-700 flex items-center justify-center">
+                    <Clock className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-stone-900 text-lg">
+                      Horários de Maior Movimento
+                    </h3>
+                    <p className="text-xs text-stone-500">
+                      Toque em uma barra para ver pedidos e valor
+                    </p>
+                  </div>
+                </div>
               </div>
 
               {summary.hourlyMovement.length === 0 ? (
-                <p className="text-sm text-stone-500 py-6 text-center">
+                <p className="text-sm text-stone-500 py-10 text-center">
                   Sem pedidos válidos no período.
                 </p>
               ) : (
-                <div className="space-y-2.5">
-                  {(() => {
-                    const maxOrders = Math.max(
-                      ...summary.hourlyMovement.map((h) => h.orderCount),
-                      1
-                    );
-                    return summary.hourlyMovement.map((h) => {
-                      const pct = Math.round((h.orderCount / maxOrders) * 100);
-                      const isPeak = h.orderCount === maxOrders;
-                      return (
-                        <div key={h.hour} className="space-y-1">
-                          <div className="flex justify-between text-xs font-semibold">
-                            <span className="text-stone-800">
-                              {String(h.hour).padStart(2, "0")}:00 –{" "}
-                              {String(h.hour).padStart(2, "0")}:59{" "}
-                              {isPeak && (
-                                <span className="ml-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">
-                                  Pico
-                                </span>
-                              )}
+                (() => {
+                  const maxOrders = Math.max(
+                    ...summary.hourlyMovement.map((h) => h.orderCount),
+                    1
+                  );
+                  const peakHour = summary.hourlyMovement.find(
+                    (h) => h.orderCount === maxOrders
+                  );
+                  const selectedHourObj =
+                    summary.hourlyMovement.find((h) => h.hour === hoveredHour) ??
+                    peakHour ??
+                    summary.hourlyMovement[0];
+
+                  return (
+                    <div className="space-y-4">
+                      <div className="rounded-2xl bg-stone-50 border border-stone-200 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                        <span className="font-bold text-stone-800">
+                          {String(selectedHourObj.hour).padStart(2, "0")}:00 –{" "}
+                          {String(selectedHourObj.hour).padStart(2, "0")}:59
+                          {selectedHourObj.orderCount === maxOrders && (
+                            <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold">
+                              Horário Pico
                             </span>
-                            <span className="text-stone-600">
-                              {h.orderCount} ped. • {formatBRL(h.revenue)}
-                            </span>
-                          </div>
-                          <div className="h-2.5 rounded-full bg-stone-100 overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${
-                                isPeak ? "bg-amber-500" : "bg-sky-600"
-                              }`}
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    });
-                  })()}
-                </div>
+                          )}
+                        </span>
+                        <span className="font-bold text-sky-800">
+                          {selectedHourObj.orderCount} ped. •{" "}
+                          {formatBRL(selectedHourObj.revenue)}
+                        </span>
+                      </div>
+
+                      <div className="h-44 flex items-end gap-2 pt-4 pb-1 px-1 border-b border-stone-200 overflow-x-auto no-scrollbar">
+                        {summary.hourlyMovement.map((h, idx) => {
+                          const pct = Math.max(
+                            10,
+                            Math.round((h.orderCount / maxOrders) * 100)
+                          );
+                          const isPeak = h.orderCount === maxOrders;
+                          const isSelected = selectedHourObj.hour === h.hour;
+                          return (
+                            <button
+                              key={h.hour}
+                              type="button"
+                              onMouseEnter={() => setHoveredHour(h.hour)}
+                              onClick={() => setHoveredHour(h.hour)}
+                              className="flex-1 min-w-[34px] h-full flex flex-col items-center justify-end gap-1.5 group"
+                            >
+                              <span className="text-[10px] font-bold text-stone-500 group-hover:text-stone-900">
+                                {h.orderCount}
+                              </span>
+                              <div className="w-full max-w-[36px] flex-1 flex items-end justify-center">
+                                <div
+                                  className={`w-full rounded-t-xl animate-grow-y transition-all ${
+                                    isPeak
+                                      ? "bg-gradient-to-t from-amber-500 to-amber-300"
+                                      : isSelected
+                                        ? "bg-gradient-to-t from-sky-700 to-sky-400"
+                                        : "bg-gradient-to-t from-sky-600/80 to-sky-400/80 group-hover:from-sky-700 group-hover:to-sky-400"
+                                  } ${isSelected ? "ring-2 ring-stone-900/20" : ""}`}
+                                  style={{
+                                    height: `${pct}%`,
+                                    animationDelay: `${idx * 35}ms`,
+                                  }}
+                                />
+                              </div>
+                              <span className="text-[11px] font-semibold text-stone-600">
+                                {String(h.hour).padStart(2, "0")}h
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()
               )}
             </div>
 
-            <div className="bg-white rounded-3xl border border-stone-200 p-5 space-y-4">
+            <div className="animate-fade-up bg-white rounded-3xl border border-stone-200 p-5 space-y-4 shadow-xs">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <DollarSign className="w-5 h-5 text-amber-600" />
+                  <div className="w-9 h-9 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                    <DollarSign className="w-5 h-5" />
+                  </div>
                   <h3 className="font-bold text-stone-900 text-lg">
                     Pagamentos Pendentes
                   </h3>
@@ -374,11 +793,13 @@ export function FinancialPanel({
             </div>
           </div>
 
-          {/* Top Selling & Least Selling */}
+          {/* Top Selling Podium & Least Selling */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white rounded-3xl border border-stone-200 p-5 space-y-4">
+            <div className="animate-fade-up bg-white rounded-3xl border border-stone-200 p-5 space-y-4 shadow-xs">
               <div className="flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-purple-700" />
+                <div className="w-9 h-9 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center">
+                  <Award className="w-5 h-5" />
+                </div>
                 <h3 className="font-bold text-stone-900 text-lg">
                   Produtos Mais Vendidos
                 </h3>
@@ -389,24 +810,44 @@ export function FinancialPanel({
                   Nenhuma venda registrada neste período.
                 </p>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-3.5">
                   {summary.topProducts.map((item, idx) => {
                     const maxQty = summary.topProducts[0].totalQuantity || 1;
                     const pct = Math.round((item.totalQuantity / maxQty) * 100);
+                    const rankClass =
+                      idx === 0
+                        ? "bg-amber-400 text-stone-950"
+                        : idx === 1
+                          ? "bg-stone-300 text-stone-900"
+                          : idx === 2
+                            ? "bg-orange-300 text-stone-950"
+                            : "bg-stone-100 text-stone-600";
                     return (
-                      <div key={`${item.productId}-${idx}`} className="space-y-1">
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="font-bold text-stone-900">
-                            {idx + 1}. {item.productName}
+                      <div key={`${item.productId}-${idx}`} className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 text-sm">
+                          <span className="font-bold text-stone-900 flex items-center gap-2 min-w-0">
+                            <span
+                              className={`w-6 h-6 rounded-full text-[11px] font-extrabold inline-flex items-center justify-center shrink-0 ${rankClass}`}
+                            >
+                              {idx + 1}º
+                            </span>
+                            <span className="truncate">{item.productName}</span>
                           </span>
-                          <span className="text-stone-600 font-semibold">
+                          <span className="text-stone-600 font-semibold text-xs sm:text-sm shrink-0">
                             {item.totalQuantity} un. • {formatBRL(item.totalRevenue)}
                           </span>
                         </div>
                         <div className="h-2.5 rounded-full bg-stone-100 overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-purple-600"
-                            style={{ width: `${pct}%` }}
+                            className={`h-full rounded-full animate-grow-x ${
+                              idx === 0
+                                ? "bg-gradient-to-r from-purple-600 to-amber-500"
+                                : "bg-purple-600"
+                            }`}
+                            style={{
+                              width: `${pct}%`,
+                              animationDelay: `${idx * 70}ms`,
+                            }}
                           />
                         </div>
                       </div>
@@ -581,10 +1022,10 @@ function ExpenseFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl"
+        className="animate-sheet-up bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl"
       >
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-bold">Nova Despesa</h3>

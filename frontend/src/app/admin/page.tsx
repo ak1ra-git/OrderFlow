@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import {
   BarChart3,
   Bell,
+  CheckCircle2,
   Clock,
+  DollarSign,
   Download,
   History,
   LogOut,
@@ -17,6 +19,7 @@ import {
   VolumeX,
   Wifi,
   WifiOff,
+  X,
 } from "lucide-react";
 import {
   adminApi,
@@ -44,6 +47,7 @@ import { OrderCard } from "@/components/OrderCard";
 import { CancelOrderModal } from "@/components/CancelOrderModal";
 import { MenuConfigPanel } from "@/components/MenuConfigPanel";
 import { FinancialPanel } from "@/components/FinancialPanel";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 
 type AdminTab = "pedidos" | "historico" | "financeiro" | "cardapio";
 
@@ -66,6 +70,7 @@ export default function AdminDashboardPage() {
   const [showFinalizedInQueue, setShowFinalizedInQueue] = useState(false);
   const [queueSearch, setQueueSearch] = useState("");
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   // Modals
   const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
@@ -227,6 +232,11 @@ export default function AdminDashboardPage() {
       connection.stop();
     };
   }, [authChecked, handleUnauthorized, soundEnabled]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -393,6 +403,20 @@ export default function AdminDashboardPage() {
     [todayOrders]
   );
 
+  const liveQueueStats = useMemo(() => {
+    let pendingPrep = 0;
+    let readyOrDone = 0;
+    let paidToday = 0;
+    for (const o of todayOrders) {
+      if (o.status === "Recebido" || o.status === "EmPreparo") pendingPrep++;
+      if (o.status === "Pronto" || o.status === "Finalizado") readyOrDone++;
+      if (o.status !== "Cancelado" && o.paymentStatus === "Pago") {
+        paidToday += o.totalAmount;
+      }
+    }
+    return { pendingPrep, readyOrDone, paidToday };
+  }, [todayOrders]);
+
   if (!authChecked) {
     return (
       <main className="min-h-screen flex items-center justify-center bg-[#FAF7F2]">
@@ -431,9 +455,13 @@ export default function AdminDashboardPage() {
                 {storeName} Admin
               </h1>
               <div className="flex items-center gap-2 text-xs text-stone-300">
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-1.5">
                   {rtState === "connected" ? (
                     <>
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                      </span>
                       <Wifi className="w-3.5 h-3.5 text-emerald-400" />
                       <span className="text-emerald-300 font-medium">
                         Tempo real ativo
@@ -571,15 +599,76 @@ export default function AdminDashboardPage() {
       </header>
 
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 bg-stone-900 text-white border border-amber-400 rounded-2xl px-5 py-3.5 shadow-2xl flex items-center gap-3 animate-bounce">
-          <Bell className="w-5 h-5 text-amber-400 shrink-0" />
+        <div className="animate-sheet-up fixed bottom-5 right-5 z-50 bg-stone-900 text-white border border-amber-400/90 rounded-2xl pl-4 pr-3 py-3 shadow-2xl flex items-center gap-3">
+          <div className="w-8 h-8 rounded-xl bg-amber-400/15 text-amber-400 flex items-center justify-center shrink-0">
+            <Bell className="w-4 h-4 animate-pulse" />
+          </div>
           <span className="text-sm font-bold">{toastMessage}</span>
+          <button
+            type="button"
+            onClick={() => setToastMessage(null)}
+            aria-label="Fechar aviso"
+            className="p-1 rounded-lg hover:bg-white/10 text-stone-400 hover:text-white"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
         {activeTab === "pedidos" && (
           <div className="space-y-5">
+            {/* Live KPI strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div className="animate-fade-up bg-white rounded-2xl border border-amber-200 px-4 py-3.5 shadow-xs flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
+                    Na Fila (A Fazer)
+                  </p>
+                  <p className="text-2xl font-extrabold text-stone-900 mt-0.5">
+                    <AnimatedNumber value={liveQueueStats.pendingPrep} />
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <Clock className="w-5 h-5" />
+                </div>
+              </div>
+
+              <div
+                className="animate-fade-up bg-white rounded-2xl border border-stone-200 px-4 py-3.5 shadow-xs flex items-center justify-between gap-3"
+                style={{ animationDelay: "60ms" }}
+              >
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                    Feitos Hoje
+                  </p>
+                  <p className="text-2xl font-extrabold text-stone-900 mt-0.5">
+                    <AnimatedNumber value={liveQueueStats.readyOrDone} />
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-2xl bg-stone-100 text-stone-700 flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+              </div>
+
+              <div
+                className="animate-fade-up bg-white rounded-2xl border border-emerald-200 px-4 py-3.5 shadow-xs flex items-center justify-between gap-3"
+                style={{ animationDelay: "120ms" }}
+              >
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                    Recebido Hoje (Pago)
+                  </p>
+                  <p className="text-2xl font-extrabold text-emerald-900 mt-0.5">
+                    <AnimatedNumber value={liveQueueStats.paidToday} currency />
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                  <DollarSign className="w-5 h-5" />
+                </div>
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="relative flex-1 min-w-[220px] max-w-sm">
                 <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -614,11 +703,25 @@ export default function AdminDashboardPage() {
             </div>
 
             {loadingOrders ? (
-              <div className="text-center py-14 text-stone-500">
-                Carregando pedidos de hoje...
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {[0, 1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="bg-white rounded-3xl border border-stone-200 p-5 space-y-4"
+                  >
+                    <div className="flex justify-between">
+                      <div className="space-y-2">
+                        <div className="h-5 w-44 rounded-lg skeleton-shimmer" />
+                        <div className="h-3.5 w-32 rounded-lg skeleton-shimmer" />
+                      </div>
+                      <div className="h-6 w-20 rounded-lg skeleton-shimmer" />
+                    </div>
+                    <div className="h-16 w-full rounded-2xl skeleton-shimmer" />
+                  </div>
+                ))}
               </div>
             ) : queueOrders.length === 0 ? (
-              <div className="bg-white rounded-3xl border border-stone-200 p-12 text-center space-y-2">
+              <div className="animate-fade-up bg-white rounded-3xl border border-stone-200 p-12 text-center space-y-2">
                 <Clock className="w-10 h-10 text-stone-300 mx-auto" />
                 <p className="font-bold text-stone-700">
                   Nenhum pedido na fila no momento
@@ -634,6 +737,7 @@ export default function AdminDashboardPage() {
                     key={order.id}
                     order={order}
                     busy={busyOrderId === order.id}
+                    nowMs={nowMs}
                     onChangeStatus={handleChangeStatus}
                     onConfirmPayment={handleConfirmPayment}
                     onRevertPayment={handleRevertPayment}

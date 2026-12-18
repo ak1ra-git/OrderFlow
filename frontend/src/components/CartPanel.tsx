@@ -77,7 +77,7 @@ export function CartPanel({
             return (
               <div
                 key={item.cartItemId}
-                className="p-3.5 rounded-2xl border border-stone-200 bg-stone-50/70 space-y-2.5"
+                className="animate-fade-up p-3.5 rounded-2xl border border-stone-200 bg-stone-50/70 space-y-2.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
